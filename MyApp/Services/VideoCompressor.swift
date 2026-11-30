@@ -41,6 +41,8 @@ final class VideoCompressor {
     /// Encode SDR in 10-bit too (Main10): less banding in skies and walls at the same size.
     var tenBit = true
     /// Seconds between keyframes. Keyframes are the most expensive frames; 4 s instead of 2 s saves ~5–10%.
+    /// Reject a copy that is missing frames (counts frames and gaps; reads timestamps only).
+    var checkFrames = true
     var keyframeInterval = 4.0
 
     /// Every attempt of the last compress() call, for the test report ("probe r1 0.981", "r1 0.968 ✗" …).
@@ -71,64 +73,157 @@ final class VideoCompressor {
         let source = Double(dataRate)
         sourceInfo = String(format: "%.0f fps · %.0f Mbit/s", fps, source / 1_000_000)
 
-        let probing = useProbe && enforceQualityCheck && duration.seconds > Self.probeSeconds * 3
-        let bitrates: [Int]
-        if source > 0 {
-            if source / pixelsPerSecond < Self.efficientSourceBPP { return .alreadyEfficient }
-            // probe search: with the 3-second test, a lower first step is tried at almost no cost
-            bitrates = (probing ? quality.probeRatios : quality.bitrateRatios).map { Int(source * $0) }
-        } else {
-            // unknown source rate: fall back to bits-per-pixel targets
-            bitrates = quality.fallbackBPP.map { Int(pixelsPerSecond * $0) }
-        }
+        if source > 0 && source / pixelsPerSecond < Self.efficientSourceBPP { return .alreadyEfficient }
+        encodedRungs = 0
 
-        var lastScore = 0.0
-        var encodedRungs = 0
-        for (rung, bitrate) in bitrates.enumerated() {
-            // ---- probe: a 3-second piece from the middle
-            if probing {
-                if let score = try await probe(asset: asset, duration: duration, bitrate: bitrate,
-                                               progress: { progress(.probing($0)) }) {
-                    let pass = score >= quality.minSSIM
-                    attempts.append(String(format: "probe r%d %.3f%@", rung + 1, score, pass ? "" : " ✗"))
-                    // a small margin: a piece can look slightly better than the whole video
-                    if score < quality.minSSIM - 0.003 {
-                        lastScore = score
-                        continue
+        // ---- aim at the target: search the lowest bitrate that reaches the threshold on 3-second pieces
+        let probing = useProbe && enforceQualityCheck && source > 0 && duration.seconds > Self.probeSeconds * 3
+        if probing, let found = try await searchBitrate(asset: asset, duration: duration, source: source,
+                                                          quality: quality, progress: progress) {
+            switch found {
+            case .none(let best):
+                throw AppError.qualityTooLow(best)
+            case .bitrate(let b):
+                // full video at the found bitrate; if the whole video is a bit harder than the piece, one step up
+                for (i, bitrate) in [b, min(Int(Double(b) * 1.3), Int(source * quality.searchCeiling))].enumerated() {
+                    if i == 1 && bitrate <= b { break }
+                    switch try await fullAttempt(asset: asset, bitrate: bitrate, rung: i,
+                                                 originalBytes: originalBytes, quality: quality, progress: progress) {
+                    case .done(let outcome): return outcome
+                    case .tooLow(let score): lastFullScore = score
                     }
                 }
+                throw AppError.qualityTooLow(lastFullScore)
             }
+        }
 
-            // ---- full encode
-            let encoded = try await encode(asset: asset, bitrate: bitrate, progress: {
-                progress(.encoding(rung: encodedRungs, $0))
-            })
-            encodedRungs += 1
-            progress(.finishing)
-
-            if originalBytes > 0 && Double(encoded.bytes) > Double(originalBytes) * maxSizeRatio {
-                // higher rungs would only be bigger
-                try? FileManager.default.removeItem(at: encoded.url)
-                attempts.append("r\(rung + 1) not smaller")
-                return .alreadyEfficient
+        // ---- short videos (or no probe possible): fixed ladder
+        let bitrates: [Int] = source > 0
+            ? quality.bitrateRatios.map { Int(source * $0) }
+            : quality.fallbackBPP.map { Int(pixelsPerSecond * $0) }
+        var lastScore = 0.0
+        for (rung, bitrate) in bitrates.enumerated() {
+            switch try await fullAttempt(asset: asset, bitrate: bitrate, rung: rung,
+                                         originalBytes: originalBytes, quality: quality, progress: progress) {
+            case .done(let outcome): return outcome
+            case .tooLow(let score): lastScore = score
             }
-
-            progress(.checking)
-            let score = await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: encoded.url))
-            let pass = !enforceQualityCheck || score == nil || score! >= quality.minSSIM
-            attempts.append(String(format: "r%d %.3f%@", rung + 1, score ?? -1, pass ? "" : " ✗"))
-            #if DEBUG
-            print("[compress] rung=\(rung) bitrate=\(bitrate) ssim=\(score ?? -1) size=\(encoded.bytes)/\(originalBytes)")
-            #endif
-            if pass {
-                return .compressed(Result(url: encoded.url, inputBytes: originalBytes, outputBytes: encoded.bytes,
-                                          droppedAudioTracks: encoded.droppedAudio, rung: rung, bitrate: bitrate,
-                                          similarity: score ?? 1, isHDR: encoded.isHDR))
-            }
-            lastScore = score!
-            try? FileManager.default.removeItem(at: encoded.url)
         }
         throw AppError.qualityTooLow(lastScore)
+    }
+
+    private var encodedRungs = 0
+    private var lastFullScore = 0.0
+
+    private enum Attempt { case done(Outcome), tooLow(Double) }
+    private enum Search { case bitrate(Int), none(Double) }
+
+    /// Probes 3-second pieces and homes in on the lowest bitrate whose piece still reaches the threshold
+    /// (plus a small margin): goes down while a piece passes easily, up while it fails, and interpolates
+    /// (log bitrate vs. score) once it has one of each. At most 4 pieces. nil = couldn't measure.
+    private func searchBitrate(asset: AVAsset, duration: CMTime, source: Double, quality: CompressionQuality,
+                               progress: @escaping (Event) -> Void) async throws -> Search? {
+        let target = quality.minSSIM + 0.003
+        let floor = Int(source * quality.searchFloor)
+        let ceiling = Int(source * quality.searchCeiling)
+        var passes: [(b: Int, s: Double)] = []
+        var fails: [(b: Int, s: Double)] = []
+        var b = Int(source * quality.searchStart)
+
+        for _ in 0..<4 {
+            guard let s = try await probe(asset: asset, duration: duration, bitrate: b,
+                                          progress: { progress(.probing($0)) }) else {
+                // a piece couldn't be measured: use what we have, else fall back to the fixed ladder
+                if let p = passes.min(by: { $0.b < $1.b }) { return .bitrate(p.b) }
+                return nil
+            }
+            let ok = s >= target
+            attempts.append(String(format: "probe %.0f%% %.3f%@", Double(b) / source * 100, s, ok ? "" : " ✗"))
+            if ok { passes.append((b, s)) } else { fails.append((b, s)) }
+
+            let lowestPass = passes.min { $0.b < $1.b }
+            let highestFail = fails.filter { f in lowestPass.map { f.b < $0.b } ?? true }.max { $0.b < $1.b }
+            var next: Int
+            if let p = lowestPass, let f = highestFail {
+                // between a fail and a pass: interpolate, with 5 % headroom
+                let t = (target - f.s) / max(p.s - f.s, 0.0001)
+                let lb = log(Double(f.b)) + min(max(t, 0), 1) * (log(Double(p.b)) - log(Double(f.b)))
+                next = Int(exp(lb) * 1.05)
+                if next >= Int(Double(p.b) * 0.93) || next <= f.b { break }   // not worth another piece
+            } else if let p = lowestPass {
+                // passes easily: go lower
+                if p.s < target + 0.006 || p.b <= floor { break }
+                next = max(Int(Double(p.b) * 0.72), floor)
+            } else if let f = highestFail {
+                // fails: go higher, faster when far off
+                if f.b >= ceiling { break }
+                next = min(Int(Double(f.b) * (target - f.s > 0.03 ? 1.8 : 1.4)), ceiling)
+            } else { break }
+            b = next
+        }
+        if let p = passes.min(by: { $0.b < $1.b }) { return .bitrate(p.b) }
+        return .none(fails.map(\.s).max() ?? 0)
+    }
+
+    /// Encodes the whole video at one bitrate and checks size, quality and frames.
+    private func fullAttempt(asset: AVAsset, bitrate: Int, rung: Int, originalBytes: Int64,
+                             quality: CompressionQuality, progress: @escaping (Event) -> Void) async throws -> Attempt {
+        let index = encodedRungs
+        let encoded = try await encode(asset: asset, bitrate: bitrate, progress: {
+            progress(.encoding(rung: index, $0))
+        })
+        encodedRungs += 1
+        progress(.finishing)
+
+        if originalBytes > 0 && Double(encoded.bytes) > Double(originalBytes) * maxSizeRatio {
+            try? FileManager.default.removeItem(at: encoded.url)
+            attempts.append("full @ \(bitrate / 1_000_000) Mbit/s not smaller")
+            return .done(.alreadyEfficient)
+        }
+
+        progress(.checking)
+        let score = await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: encoded.url))
+        let pass = !enforceQualityCheck || score == nil || score! >= quality.minSSIM
+        attempts.append(String(format: "full @ %d Mbit/s %.3f%@", bitrate / 1_000_000, score ?? -1, pass ? "" : " ✗"))
+        guard pass else {
+            try? FileManager.default.removeItem(at: encoded.url)
+            return .tooLow(score ?? 0)
+        }
+
+        // ---- every frame there? Count frames and gaps in original, encoder input and copy.
+        if checkFrames, let out = await FrameCheck.stats(AVURLAsset(url: encoded.url)) {
+            let src = await FrameCheck.stats(asset)
+            attempts.append("frames \(src?.summary ?? "?") → in \(encoded.framesIn) → \(out.summary)")
+            let lostInWriting = encoded.framesIn - out.frames
+            let newHoles = src.map { out.holes - $0.holes } ?? 0
+            let lost = max(lostInWriting, newHoles, 0)
+            if lost > 0 {
+                try? FileManager.default.removeItem(at: encoded.url)
+                throw AppError.framesLost(lost)
+            }
+        }
+        // ---- Dolby Vision level, for the report (a level below the frame rate can make players stutter)
+        let dvIn = await Self.dolbyVision(asset)
+        let dvOut = await Self.dolbyVision(AVURLAsset(url: encoded.url))
+        if dvIn != nil || dvOut != nil { attempts.append("DV \(dvIn ?? "–") → \(dvOut ?? "–")") }
+
+        return .done(.compressed(Result(url: encoded.url, inputBytes: originalBytes, outputBytes: encoded.bytes,
+                                        droppedAudioTracks: encoded.droppedAudio, rung: rung, bitrate: bitrate,
+                                        similarity: score ?? 1, isHDR: encoded.isHDR)))
+    }
+
+    /// "p8 L9" from the Dolby Vision configuration record, or nil if not Dolby Vision.
+    static func dolbyVision(_ asset: AVAsset) async -> String? {
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let fd = try? await track.load(.formatDescriptions).first,
+              let atoms = CMFormatDescriptionGetExtension(
+                fd, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) as? [String: Any]
+        else { return nil }
+        guard let data = (atoms["dvvC"] ?? atoms["dvcC"]) as? Data, data.count >= 4 else { return nil }
+        let b2 = data[data.startIndex + 2], b3 = data[data.startIndex + 3]
+        let profile = Int(b2 >> 1)
+        let level = Int((b2 & 1) << 5) | Int(b3 >> 3)
+        return "p\(profile) L\(level)"
     }
 
     /// Encodes 3 s from the middle (video only) and returns its similarity, or nil if it couldn't be measured.
@@ -148,6 +243,8 @@ final class VideoCompressor {
         let bytes: Int64
         let droppedAudio: Int
         let isHDR: Bool
+        /// Video frames handed to the encoder.
+        let framesIn: Int
     }
 
     /// One HEVC encode at a fixed average bitrate (internal so tests can make deliberately bad copies).
@@ -164,7 +261,7 @@ final class VideoCompressor {
             throw AppError.noVideoTrack
         }
         let (naturalSize, transform) = try await videoTrack.load(.naturalSize, .preferredTransform)
-        let fps = try await videoTrack.load(.nominalFrameRate)
+        let (fps, minFrameDuration) = try await videoTrack.load(.nominalFrameRate, .minFrameDuration)
         let (characteristics, formats) = try await videoTrack.load(.mediaCharacteristics, .formatDescriptions)
         let (duration, metadata) = try await asset.load(.duration, .metadata)
         let audioTracks = includeAudio ? try await asset.loadTracks(withMediaType: .audio) : []
@@ -177,7 +274,10 @@ final class VideoCompressor {
 
         let width = Int(abs(naturalSize.width))
         let height = Int(abs(naturalSize.height))
-        let frameRate = Double(fps > 0 ? fps : 30)
+        // The HIGHEST frame rate, not the average: iPhone "Auto FPS" videos switch between 30 and 60.
+        // With the average (~35) the encoder wrote a Dolby Vision level for 48 fps into 60 fps videos.
+        let peakFps = minFrameDuration.isValid && minFrameDuration.seconds > 0 ? 1 / minFrameDuration.seconds : 0
+        let frameRate = min(max(peakFps.rounded() > 0 ? peakFps.rounded() : Double(fps > 0 ? fps : 30), Double(fps)), 240)
 
         // ---- free space check (output is at most ~ the original size)
         let seconds = timeRange?.duration.seconds ?? duration.seconds
@@ -276,12 +376,15 @@ final class VideoCompressor {
 
         let totalSeconds = max(seconds, 0.1)
         let videoQueue = DispatchQueue(label: "compress.video")
+        let framesIn = Box(0)
 
         // Cancelling the Swift task stops the reader, which ends both pumps.
         await withTaskCancellationHandler {
           await withTaskGroup(of: Void.self) { group in
             group.addTask {
-                await Self.pump(output: videoOutput, input: videoInput, queue: videoQueue) { time in
+                await Self.pump(output: videoOutput, input: videoInput, queue: videoQueue,
+                                dropSqueezedFirst: 0.7 / max(frameRate, 1)) { time in
+                    framesIn.value += 1
                     let p = min(max((time.seconds - sessionStart.seconds) / totalSeconds, 0), 1)
                     DispatchQueue.main.async { progress(p) }
                 }
@@ -322,7 +425,7 @@ final class VideoCompressor {
             try? FileManager.default.removeItem(at: outURL)
             throw AppError.verifyFailed("Length changed - result discarded")
         }
-        return Encoded(url: outURL, bytes: outBytes, droppedAudio: dropped, isHDR: isHDR)
+        return Encoded(url: outURL, bytes: outBytes, droppedAudio: dropped, isHDR: isHDR, framesIn: framesIn.value)
     }
 
     // MARK: helpers
@@ -332,19 +435,38 @@ final class VideoCompressor {
         output: AVAssetReaderOutput,
         input: AVAssetWriterInput,
         queue: DispatchQueue,
+        dropSqueezedFirst: Double? = nil,
         onSample: ((CMTime) -> Void)?
     ) async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let finished = Box(false)
+            let index = Box(0)
+            let pending = Box<CMSampleBuffer?>(nil)
             input.requestMediaDataWhenReady(on: queue) {
                 guard !finished.value else { return }
                 while input.isReadyForMoreMediaData {
-                    guard let sample = output.copyNextSampleBuffer() else {
+                    var sample: CMSampleBuffer
+                    if let held = pending.value {
+                        sample = held
+                        pending.value = nil
+                    } else if let next = output.copyNextSampleBuffer() {
+                        sample = next
+                    } else {
                         finished.value = true
                         input.markAsFinished()
                         continuation.resume()
                         return
                     }
+                    // A frame from the hidden lead-in can come out squeezed in right before the first real
+                    // frame (seen: 0 ms and 10 ms). Skip it so the copy starts at the same frame as the original.
+                    if index.value == 0, let limit = dropSqueezedFirst,
+                       CMSampleBufferGetNumSamples(sample) > 0,
+                       let next = output.copyNextSampleBuffer() {
+                        let gap = CMSampleBufferGetPresentationTimeStamp(next).seconds
+                                - CMSampleBufferGetPresentationTimeStamp(sample).seconds
+                        if gap >= 0 && gap < limit { sample = next } else { pending.value = next }
+                    }
+                    index.value += 1
                     onSample?(CMSampleBufferGetPresentationTimeStamp(sample))
                     if !input.append(sample) {
                         finished.value = true

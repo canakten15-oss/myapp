@@ -280,7 +280,7 @@ struct HeroView: View {
         VStack(alignment: .leading, spacing: 6) {
             if model.allVideosBytes > 0 {
                 Text("Slash could free").font(.subheadline).foregroundStyle(Palette.secondary)
-                Text(Format.bytes(model.potentialSavings))
+                Text(model.potentialSavings > 0 ? Format.bytes(model.potentialSavings) : String(localized: "All slashed"))
                     .font(.slashNumber(72))
                     .foregroundStyle(theme.text)
                     .lineLimit(1)
@@ -434,7 +434,7 @@ struct LevelCard: View {
                         .font(.slashNumber(20))
                         .foregroundStyle(selected ? theme.text : Palette.secondary)
                 }
-                Text(quality.explanation)
+                Text(quality.shortExplanation)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(2, reservesSpace: true)
@@ -599,6 +599,10 @@ struct ShrunkTile: View {
                 Text(record.originalDeleted ? "\(record.level) · original deleted"
                                             : "\(record.level) · original still in library")
                     .font(.caption2).foregroundStyle(.white.opacity(0.8))
+                if (record.droppedAudio ?? 0) > 0 {
+                    Text("Stereo sound · spatial audio removed")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.8))
+                }
             }
             .padding(10)
         }
@@ -821,6 +825,13 @@ struct BatchResultView: View {
                     Text("Watch the copies first. They're in your library with the same date, place and albums.")
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondary)
+                }
+                let spatial = records.filter { ($0.droppedAudio ?? 0) > 0 }.count
+                if spatial > 0 {
+                    Label("\(spatial) copies have normal stereo sound instead of spatial audio. Keep the original if you need spatial audio.",
+                          systemImage: "speaker.wave.2")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
                 }
                 if result.rejectedCount + result.failedCount > 0 {
                     Text("\(result.rejectedCount + result.failedCount) kept as they are (see “Can't shrink”).")

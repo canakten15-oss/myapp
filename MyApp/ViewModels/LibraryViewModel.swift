@@ -355,14 +355,15 @@ final class LibraryViewModel: ObservableObject {
                 markProcessed(newID)
                 markProcessed(id)
                 let record = ShrunkRecord(originalID: id, copyID: newID, inputBytes: result.inputBytes,
-                                          outputBytes: result.outputBytes, level: q.label, date: Date())
+                                          outputBytes: result.outputBytes, level: q.label, date: Date(),
+                                          droppedAudio: result.droppedAudioTracks)
                 shrunk.insert(record, at: 0)
                 save(shrunk, key: "shrunkRecords")
                 let saved = result.inputBytes - result.outputBytes
                 lastBatchSaved += saved
                 log("\(Format.bytes(result.inputBytes)) → \(Format.bytes(result.outputBytes)) (−\(record.savedPercent)%)"
                     + (result.isHDR ? " · HDR" : "")
-                    + " · rung \(result.rung + 1) @ \(result.bitrate / 1_000_000) Mbit/s"
+                    + " · @ \(result.bitrate / 1_000_000) Mbit/s"
                     + String(format: " · SSIM %.3f", result.similarity)
                     + (result.droppedAudioTracks > 0 ? " · dropped \(result.droppedAudioTracks) audio" : ""))
                 let s = ItemStatus.done(savedBytes: saved)

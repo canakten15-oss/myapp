@@ -113,6 +113,52 @@
         }
       }
     },
+    "%lld copies have normal stereo sound instead of spatial audio. Keep the original if you need spatial audio.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld copy has normal stereo sound instead of spatial audio. Keep the original if you need spatial audio."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld copies have normal stereo sound instead of spatial audio. Keep the original if you need spatial audio."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Kopie hat normalen Stereoton statt 3D-Audio. Behalte das Original, wenn du 3D-Audio brauchst."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Kopien haben normalen Stereoton statt 3D-Audio. Behalte das Original, wenn du 3D-Audio brauchst."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kopyada uzamsal ses yerine normal stereo ses var. Uzamsal ses gerekiyorsa orijinali sakla."
+          }
+        }
+      }
+    },
     "%lld kept as they are (see “Can't shrink”).": {
       "localizations": {
         "en": {
@@ -685,6 +731,22 @@
         }
       }
     },
+    "All slashed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles geslasht"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hepsi küçültüldü"
+          }
+        }
+      }
+    },
     "Allow access to videos": {
       "localizations": {
         "de": {
@@ -1051,6 +1113,22 @@
         }
       }
     },
+    "Copy was missing %lld frames, so the original was kept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kopie fehlten %lld Bilder, deshalb wurde das Original behalten"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyada %lld kare eksikti, bu yüzden orijinal korundu"
+          }
+        }
+      }
+    },
     "Could not load the original video": {
       "localizations": {
         "de": {
@@ -1269,6 +1347,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya tamamlanıyor"
+          }
+        }
+      }
+    },
+    "Flawless even on a big TV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makellos selbst am großen TV"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büyük TV'de bile kusursuz"
           }
         }
       }
@@ -1589,6 +1683,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küçültülecek %lld MB üzeri video kalmadı."
+          }
+        }
+      }
+    },
+    "No visible loss on the phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein sichtbarer Verlust am Handy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonda görünür kayıp yok"
           }
         }
       }
@@ -2339,6 +2449,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaynak kodu (açık kaynak)"
+          }
+        }
+      }
+    },
+    "Stereo sound · spatial audio removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stereoton · 3D-Audio entfernt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stereo ses · uzamsal ses kaldırıldı"
           }
         }
       }

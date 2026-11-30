@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.2 - 2026-11-30
+- Aims at the target: tests 3-second pieces and homes in on the lowest bitrate that still passes the quality check (goes lower on easy videos, higher only where needed). Best quality starts at 32 % instead of 42 %
+- Frame rate: the encoder is told the highest frame rate, not the average. Auto-FPS videos (30↔60) got a Dolby Vision level for 48 fps, which can make playback hitch
+- Copies start at the same first frame as the original (a frame from the hidden lead-in no longer slips in)
+- Frame check: counts frames and gaps in original, encoder input and copy; a copy missing frames is thrown away. Report shows frames and the Dolby Vision level
+- Spatial audio: result screen and Shrunk tiles say when a copy has stereo instead of spatial audio
+- Level cards: shorter text (German was cut off); "All slashed" instead of "0 MB"
+
 ## 0.9.1 - 2026-11-24
 - New look: dark, with the slash as the identity (logo, app icon, condensed type, diagonal cut in bars and on the video)
 - Three blues to choose from in Settings: Electric, Estoril, Royal. No more green

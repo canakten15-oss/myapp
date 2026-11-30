@@ -64,6 +64,8 @@ struct ShrunkRecord: Codable, Identifiable, Equatable {
     let level: String
     let date: Date
     var originalDeleted: Bool = false
+    /// Audio tracks the copy doesn't have (iPhone spatial audio). Stereo is always kept.
+    var droppedAudio: Int? = nil
 
     var savedBytes: Int64 { inputBytes - outputBytes }
     var savedPercent: Int { inputBytes > 0 ? 100 - Int(outputBytes * 100 / inputBytes) : 0 }
@@ -98,6 +100,14 @@ enum CompressionQuality: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Short line for the level cards.
+    var shortExplanation: String {
+        switch self {
+        case .maxSavings: return String(localized: "No visible loss on the phone")
+        case .bestQuality: return String(localized: "Flawless even on a big TV")
+        }
+    }
+
     /// Bitrate ladder as a share of the source bitrate: first rung, then one retry if the
     /// quality check fails. Calibrated with the real-footage benchmark (bench.yml).
     var bitrateRatios: [Double] {
@@ -113,6 +123,28 @@ enum CompressionQuality: String, CaseIterable, Identifiable {
         switch self {
         case .maxSavings: return [0.25] + bitrateRatios
         case .bestQuality: return [0.42] + bitrateRatios
+        }
+    }
+
+    /// Bitrate search on 3-second pieces (videos > 9 s), as a share of the source bitrate:
+    /// first piece, lowest and highest it may go. Real iPhone tests: Best passed at 42 % with 0.985–0.988,
+    /// so it starts lower now and only climbs where a video needs it.
+    var searchStart: Double {
+        switch self {
+        case .maxSavings: return 0.25
+        case .bestQuality: return 0.32
+        }
+    }
+    var searchFloor: Double {
+        switch self {
+        case .maxSavings: return 0.12
+        case .bestQuality: return 0.18
+        }
+    }
+    var searchCeiling: Double {
+        switch self {
+        case .maxSavings: return 0.60
+        case .bestQuality: return 0.80
         }
     }
 
@@ -168,7 +200,7 @@ enum Format {
 
 enum AppError: LocalizedError {
     case loadFailed, noVideoTrack, notEnoughSpace(needed: Int64)
-    case writerFailed(String), verifyFailed(String), qualityTooLow(Double)
+    case writerFailed(String), verifyFailed(String), qualityTooLow(Double), framesLost(Int)
 
     var errorDescription: String? {
         switch self {
@@ -177,6 +209,7 @@ enum AppError: LocalizedError {
         case .notEnoughSpace(let n): return String(localized: "Needs \(Format.bytes(n)) free space")
         case .writerFailed(let m): return "Encoding failed: \(m)"
         case .verifyFailed(let m): return m
+        case .framesLost(let n): return String(localized: "Copy was missing \(n) frames, so the original was kept")
         case .qualityTooLow(let s): return String(localized: "Can't shrink without visible loss (\(Int((s * 100).rounded()))% similar)")
         }
     }
