@@ -127,6 +127,21 @@ final class CompressorTests: XCTestCase {
 
     // MARK: quality check
 
+    /// Constant-quality mode: either the encoder supports it (higher value → bigger file) or it says so cleanly.
+    func testConstantQualityModeWorksOrFallsBack() async throws {
+        let asset = AVURLAsset(url: try fixture("sdr_1080p"))
+        let compressor = VideoCompressor()
+        do {
+            let low = try await compressor.encode(asset: asset, bitrate: 0, constantQuality: 0.35, progress: { _ in })
+            let high = try await compressor.encode(asset: asset, bitrate: 0, constantQuality: 0.75, progress: { _ in })
+            defer { try? FileManager.default.removeItem(at: low.url); try? FileManager.default.removeItem(at: high.url) }
+            print("[TEST] CQ supported: q0.35 \(low.bytes) bytes, q0.75 \(high.bytes) bytes")
+            XCTAssertGreaterThan(high.bytes, low.bytes, "a higher quality value should give a bigger file")
+        } catch AppError.constantQualityUnsupported {
+            print("[TEST] CQ not supported here (falls back to average bitrate)")
+        }
+    }
+
     func testQualityCheckScores() async throws {
         let src = AVURLAsset(url: try fixture("sdr_1080p"))
         let same = try await XCTUnwrapAsync(await QualityCheck.similarity(original: src, compressed: src))

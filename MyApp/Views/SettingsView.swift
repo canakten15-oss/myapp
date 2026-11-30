@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage("constantQuality") private var constantQuality = false
     @EnvironmentObject private var model: LibraryViewModel
     @Environment(\.dismiss) private var dismiss
 
@@ -22,6 +23,15 @@ struct SettingsView: View {
                     Stepper("Only list videos over \(model.minSizeMB) MB", value: $model.minSizeMB, in: 20...2000, step: 20)
                 } footer: {
                     Text("Edited, slo-mo, time-lapse and shared videos are always skipped so nothing gets lost.")
+                }
+
+                Section {
+                    Toggle("Constant quality (experimental)", isOn: $constantQuality)
+                        .accessibilityIdentifier("constantQualityToggle")
+                } header: {
+                    Text("Encoder test")
+                } footer: {
+                    Text("Instead of a fixed average bitrate, the encoder spends bits where the picture needs them. The same quality check applies. Compress the same video once with and once without, then compare size and score in the test report.")
                 }
 
                 Section {

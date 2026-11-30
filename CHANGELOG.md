@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.3 - 2026-11-30
+- Experimental: constant-quality encoding (Settings → Encoder test). The encoder spends bits where the picture needs them instead of a fixed average; a binary search on 3-second pieces finds the lowest quality value that still passes. Falls back to average bitrate on devices that don't support it. Report shows "CQ 0.62 ≈ 21 Mbit/s"
+
 ## 0.9.2 - 2026-11-30
 - Aims at the target: tests 3-second pieces and homes in on the lowest bitrate that still passes the quality check (goes lower on easy videos, higher only where needed). Best quality starts at 32 % instead of 42 %
 - Frame rate: the encoder is told the highest frame rate, not the average. Auto-FPS videos (30↔60) got a Dolby Vision level for 48 fps, which can make playback hitch

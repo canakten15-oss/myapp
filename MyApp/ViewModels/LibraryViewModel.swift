@@ -317,6 +317,7 @@ final class LibraryViewModel: ObservableObject {
                 Task { @MainActor in self?.setProgress(id, .downloading, 0.05 * p) }
             }
 
+            compressor.useConstantQuality = UserDefaults.standard.bool(forKey: "constantQuality")
             let outcome = try await compressor.compress(asset: avAsset, originalBytes: item.fileSize, quality: q) { [weak self] event in
                 Task { @MainActor in
                     guard let self else { return }
@@ -363,7 +364,8 @@ final class LibraryViewModel: ObservableObject {
                 lastBatchSaved += saved
                 log("\(Format.bytes(result.inputBytes)) → \(Format.bytes(result.outputBytes)) (−\(record.savedPercent)%)"
                     + (result.isHDR ? " · HDR" : "")
-                    + " · @ \(result.bitrate / 1_000_000) Mbit/s"
+                    + (result.constantQuality.map { String(format: " · CQ %.2f ≈ %d Mbit/s", $0, result.bitrate / 1_000_000) }
+                       ?? " · @ \(result.bitrate / 1_000_000) Mbit/s")
                     + String(format: " · SSIM %.3f", result.similarity)
                     + (result.droppedAudioTracks > 0 ? " · dropped \(result.droppedAudioTracks) audio" : ""))
                 let s = ItemStatus.done(savedBytes: saved)

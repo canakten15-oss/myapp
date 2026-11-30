@@ -17,6 +17,8 @@ final class VideoCompressor {
         let bitrate: Int
         let similarity: Double
         let isHDR: Bool
+        /// Set when encoded in constant-quality mode.
+        var constantQuality: Double? = nil
     }
 
     enum Outcome {
@@ -78,6 +80,20 @@ final class VideoCompressor {
 
         // ---- aim at the target: search the lowest bitrate that reaches the threshold on 3-second pieces
         let probing = useProbe && enforceQualityCheck && source > 0 && duration.seconds > Self.probeSeconds * 3
+
+        // ---- experimental: constant quality instead of an average bitrate (Settings switch)
+        if useConstantQuality && probing {
+            do {
+                if let outcome = try await compressConstantQuality(asset: asset, duration: duration, source: source,
+                                                                   originalBytes: originalBytes, quality: quality,
+                                                                   progress: progress) {
+                    return outcome
+                }
+            } catch AppError.constantQualityUnsupported {
+                attempts.append("CQ not supported on this device, using average bitrate")
+            }
+        }
+
         if probing, let found = try await searchBitrate(asset: asset, duration: duration, source: source,
                                                           quality: quality, progress: progress) {
             switch found {
@@ -104,6 +120,46 @@ final class VideoCompressor {
         var lastScore = 0.0
         for (rung, bitrate) in bitrates.enumerated() {
             switch try await fullAttempt(asset: asset, bitrate: bitrate, rung: rung,
+                                         originalBytes: originalBytes, quality: quality, progress: progress) {
+            case .done(let outcome): return outcome
+            case .tooLow(let score): lastScore = score
+            }
+        }
+        throw AppError.qualityTooLow(lastScore)
+    }
+
+    /// Experimental: search a constant-quality value instead of an average bitrate.
+    var useConstantQuality = false
+
+    /// Constant quality: binary search of the encoder's quality value (0…1) on 3-second pieces for the
+    /// lowest value that still passes, then the whole video at it (one step up if the whole is harder).
+    /// nil = couldn't measure; falls back to the bitrate search.
+    private func compressConstantQuality(asset: AVAsset, duration: CMTime, source: Double, originalBytes: Int64,
+                                         quality: CompressionQuality,
+                                         progress: @escaping (Event) -> Void) async throws -> Outcome? {
+        let target = quality.minSSIM + 0.003
+        var lo = 0.20, hi = 0.95
+        var q = quality.cqStart
+        var lowestPass: Double?
+        var bestFail = 0.0
+        for _ in 0..<5 {
+            guard let s = try await probe(asset: asset, duration: duration, bitrate: 0, constantQuality: q,
+                                          progress: { progress(.probing($0)) }) else { break }
+            let ok = s >= target
+            attempts.append(String(format: "probe CQ %.2f %.3f%@", q, s, ok ? "" : " ✗"))
+            if ok { lowestPass = q; hi = q } else { lo = q; bestFail = max(bestFail, s) }
+            if hi - lo < 0.04 { break }
+            q = lowestPass == nil && hi >= 0.95 ? min(q + 0.15, 0.95) : (lo + hi) / 2
+            if lowestPass == nil && q <= lo { break }
+        }
+        guard let found = lowestPass else {
+            if bestFail > 0 { throw AppError.qualityTooLow(bestFail) }
+            return nil
+        }
+        var lastScore = 0.0
+        for (i, value) in [found, min(found + 0.06, 0.95)].enumerated() {
+            if i == 1 && value <= found { break }
+            switch try await fullAttempt(asset: asset, bitrate: 0, constantQuality: value, rung: i,
                                          originalBytes: originalBytes, quality: quality, progress: progress) {
             case .done(let outcome): return outcome
             case .tooLow(let score): lastScore = score
@@ -166,10 +222,12 @@ final class VideoCompressor {
     }
 
     /// Encodes the whole video at one bitrate and checks size, quality and frames.
-    private func fullAttempt(asset: AVAsset, bitrate: Int, rung: Int, originalBytes: Int64,
-                             quality: CompressionQuality, progress: @escaping (Event) -> Void) async throws -> Attempt {
+    private func fullAttempt(asset: AVAsset, bitrate: Int, constantQuality: Double? = nil, rung: Int,
+                             originalBytes: Int64, quality: CompressionQuality,
+                             progress: @escaping (Event) -> Void) async throws -> Attempt {
         let index = encodedRungs
-        let encoded = try await encode(asset: asset, bitrate: bitrate, progress: {
+        let label = constantQuality.map { String(format: "CQ %.2f", $0) } ?? "@ \(bitrate / 1_000_000) Mbit/s"
+        let encoded = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality, progress: {
             progress(.encoding(rung: index, $0))
         })
         encodedRungs += 1
@@ -177,14 +235,14 @@ final class VideoCompressor {
 
         if originalBytes > 0 && Double(encoded.bytes) > Double(originalBytes) * maxSizeRatio {
             try? FileManager.default.removeItem(at: encoded.url)
-            attempts.append("full @ \(bitrate / 1_000_000) Mbit/s not smaller")
+            attempts.append("full \(label) not smaller")
             return .done(.alreadyEfficient)
         }
 
         progress(.checking)
         let score = await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: encoded.url))
         let pass = !enforceQualityCheck || score == nil || score! >= quality.minSSIM
-        attempts.append(String(format: "full @ %d Mbit/s %.3f%@", bitrate / 1_000_000, score ?? -1, pass ? "" : " ✗"))
+        attempts.append(String(format: "full %@ %.3f%@", label, score ?? -1, pass ? "" : " ✗"))
         guard pass else {
             try? FileManager.default.removeItem(at: encoded.url)
             return .tooLow(score ?? 0)
@@ -207,9 +265,13 @@ final class VideoCompressor {
         let dvOut = await Self.dolbyVision(AVURLAsset(url: encoded.url))
         if dvIn != nil || dvOut != nil { attempts.append("DV \(dvIn ?? "–") → \(dvOut ?? "–")") }
 
+        let seconds = (try? await asset.load(.duration).seconds) ?? 0
+        let realBitrate = seconds > 0 ? Int(Double(encoded.bytes) * 8 / seconds) : bitrate
         return .done(.compressed(Result(url: encoded.url, inputBytes: originalBytes, outputBytes: encoded.bytes,
-                                        droppedAudioTracks: encoded.droppedAudio, rung: rung, bitrate: bitrate,
-                                        similarity: score ?? 1, isHDR: encoded.isHDR)))
+                                        droppedAudioTracks: encoded.droppedAudio, rung: rung,
+                                        bitrate: constantQuality == nil ? bitrate : realBitrate,
+                                        similarity: score ?? 1, isHDR: encoded.isHDR,
+                                        constantQuality: constantQuality)))
     }
 
     /// "p8 L9" from the Dolby Vision configuration record, or nil if not Dolby Vision.
@@ -227,12 +289,12 @@ final class VideoCompressor {
     }
 
     /// Encodes 3 s from the middle (video only) and returns its similarity, or nil if it couldn't be measured.
-    private func probe(asset: AVAsset, duration: CMTime, bitrate: Int,
+    private func probe(asset: AVAsset, duration: CMTime, bitrate: Int, constantQuality: Double? = nil,
                        progress: @escaping (Double) -> Void) async throws -> Double? {
         let start = CMTime(seconds: max(0, duration.seconds / 2 - Self.probeSeconds / 2), preferredTimescale: 600)
         let range = CMTimeRange(start: start, duration: CMTime(seconds: Self.probeSeconds, preferredTimescale: 600))
-        let piece = try await encode(asset: asset, bitrate: bitrate, timeRange: range, includeAudio: false,
-                                     progress: progress)
+        let piece = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality,
+                                     timeRange: range, includeAudio: false, progress: progress)
         defer { try? FileManager.default.removeItem(at: piece.url) }
         return await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: piece.url),
                                              originalOffset: start)
@@ -251,6 +313,7 @@ final class VideoCompressor {
     func encode(
         asset: AVAsset,
         bitrate: Int,
+        constantQuality: Double? = nil,
         timeRange: CMTimeRange? = nil,
         includeAudio: Bool = true,
         progress: @escaping (Double) -> Void
@@ -328,14 +391,25 @@ final class VideoCompressor {
                 AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
                 AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
             ]
-        compression[AVVideoAverageBitRateKey] = bitrate
-        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        if let constantQuality {
+            // constant quality: the encoder spends bits where the picture needs them, no fixed average
+            compression[AVVideoQualityKey] = constantQuality
+        } else {
+            compression[AVVideoAverageBitRateKey] = bitrate
+        }
+        let videoSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.hevc,
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: compression,
             AVVideoColorPropertiesKey: colorProperties,
-        ])
+        ]
+        // checked first: settings the device doesn't support would otherwise crash the app
+        guard writer.canApply(outputSettings: videoSettings, forMediaType: .video) else {
+            if constantQuality != nil { throw AppError.constantQualityUnsupported }
+            throw AppError.writerFailed("HEVC settings not supported")
+        }
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
         videoInput.transform = transform
         videoInput.expectsMediaDataInRealTime = false
         guard writer.canAdd(videoInput) else { throw AppError.writerFailed("writer rejected HEVC settings") }

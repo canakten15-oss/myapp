@@ -1065,6 +1065,22 @@
         }
       }
     },
+    "Constant quality (experimental)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konstante Qualität (experimentell)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabit kalite (deneysel)"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "de": {
@@ -1287,6 +1303,22 @@
         }
       }
     },
+    "Encoder test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encoder-Test"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodlayıcı testi"
+          }
+        }
+      }
+    },
     "Estimating…": {
       "localizations": {
         "de": {
@@ -1475,6 +1507,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bilgi"
+          }
+        }
+      }
+    },
+    "Instead of a fixed average bitrate, the encoder spends bits where the picture needs them. The same quality check applies. Compress the same video once with and once without, then compare size and score in the test report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statt einer festen durchschnittlichen Bitrate verteilt der Encoder die Daten dorthin, wo das Bild sie braucht. Dieselbe Qualitätsprüfung gilt. Komprimiere dasselbe Video einmal mit und einmal ohne und vergleiche Größe und Wert im Testbericht."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabit bir ortalama bit hızı yerine kodlayıcı, veriyi görüntünün ihtiyaç duyduğu yere harcar. Aynı kalite kontrolü geçerlidir. Aynı videoyu bir kez açık bir kez kapalı sıkıştır, sonra test raporunda boyutu ve puanı karşılaştır."
           }
         }
       }

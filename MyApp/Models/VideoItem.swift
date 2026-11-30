@@ -135,6 +135,13 @@ enum CompressionQuality: String, CaseIterable, Identifiable {
         case .bestQuality: return 0.32
         }
     }
+    /// Constant-quality mode (experimental): first value tried for the encoder's quality (0…1).
+    var cqStart: Double {
+        switch self {
+        case .maxSavings: return 0.45
+        case .bestQuality: return 0.55
+        }
+    }
     var searchFloor: Double {
         switch self {
         case .maxSavings: return 0.12
@@ -201,6 +208,7 @@ enum Format {
 enum AppError: LocalizedError {
     case loadFailed, noVideoTrack, notEnoughSpace(needed: Int64)
     case writerFailed(String), verifyFailed(String), qualityTooLow(Double), framesLost(Int)
+    case constantQualityUnsupported
 
     var errorDescription: String? {
         switch self {
@@ -209,6 +217,7 @@ enum AppError: LocalizedError {
         case .notEnoughSpace(let n): return String(localized: "Needs \(Format.bytes(n)) free space")
         case .writerFailed(let m): return "Encoding failed: \(m)"
         case .verifyFailed(let m): return m
+        case .constantQualityUnsupported: return "Constant quality not supported"
         case .framesLost(let n): return String(localized: "Copy was missing \(n) frames, so the original was kept")
         case .qualityTooLow(let s): return String(localized: "Can't shrink without visible loss (\(Int((s * 100).rounded()))% similar)")
         }
