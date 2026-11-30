@@ -96,6 +96,22 @@ final class FlowUITests: XCTestCase {
             sleep(2)
             shot(app, "theme-\(theme)-main")
         }
+        // photos switch on: the overview card appears; off: it's gone
+        app.buttons["settings"].tap()
+        let toggle = app.switches["photosToggle"]
+        if toggle.waitForExistence(timeout: 10) {
+            toggle.tap()
+            app.buttons["Done"].firstMatch.tap()
+            XCTAssertTrue(app.otherElements["photoOverview"].waitForExistence(timeout: 20)
+                          || app.staticTexts["Photos"].waitForExistence(timeout: 5), "photo card missing")
+            sleep(3)
+            shot(app, "photos-on")
+            app.buttons["settings"].tap()
+            app.switches["photosToggle"].tap()
+            app.buttons["Done"].firstMatch.tap()
+            sleep(1)
+            shot(app, "photos-off")
+        }
     }
 
     /// Screenshots in German and Turkish, to check the translations on screen.

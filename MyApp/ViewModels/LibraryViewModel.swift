@@ -34,6 +34,10 @@ final class LibraryViewModel: ObservableObject {
     @Published private(set) var batchDone = 0
     @Published private(set) var batchStarted = Date()
     @Published private(set) var lastBatchSaved: Int64 = 0
+
+    // MARK: photos (experimental, Settings → Photos; only counts)
+    @Published private(set) var photoStats: PhotoStats?
+    @Published private(set) var photoScanProgress: Double?
     /// Estimate at the start of a batch, shown until the first video is done.
     @Published private(set) var batchExpectedSaved: Int64 = 0
     /// Set when the app goes to the background while working: iOS stops the video encoder then.
@@ -127,6 +131,18 @@ final class LibraryViewModel: ObservableObject {
     func requestAccess() async {
         authorization = await PhotoLibraryService.requestAccess()
         if authorization == .authorized || authorization == .limited { await scan() }
+    }
+
+    /// Counts photos by type in the background. Changes nothing.
+    func scanPhotos() async {
+        guard photoScanProgress == nil else { return }
+        photoScanProgress = 0
+        let stats = await Task.detached(priority: .utility) {
+            PhotoScanner.scan { p in Task { @MainActor [weak self] in self?.photoScanProgress = p } }
+        }.value
+        photoStats = stats
+        photoScanProgress = nil
+        appendReport(stats.reportLine)
     }
 
     func scan() async {

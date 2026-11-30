@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.4 - 2026-11-30
+- Experimental, off by default: Settings → Photos. Counts photos by type (HEIC, JPEG, PNG/screenshots, RAW/ProRAW), shows GB per type and what a conversion to HEIC could free. Only counts, changes nothing; the count also goes into the test report. Turning it off removes everything about photos
+
 ## 0.9.3 - 2026-11-30
 - Experimental: constant-quality encoding (Settings → Encoder test). The encoder spends bits where the picture needs them instead of a fixed average; a binary search on 3-second pieces finds the lowest quality value that still passes. Falls back to average bitrate on devices that don't support it. Report shows "CQ 0.62 ≈ 21 Mbit/s"
 

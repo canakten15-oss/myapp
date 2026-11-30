@@ -267,6 +267,22 @@
         }
       }
     },
+    "%lld photos · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Fotos · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fotoğraf · %@"
+          }
+        }
+      }
+    },
     "%lld videos": {
       "localizations": {
         "en": {
@@ -589,6 +605,22 @@
         }
       }
     },
+    "%lld · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld · %@"
+          }
+        }
+      }
+    },
     "%lld%% similar with %@": {
       "localizations": {
         "de": {
@@ -791,6 +823,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaten küçük, kazanılacak bir şey yok"
+          }
+        }
+      }
+    },
+    "As HEIC, about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als HEIC könnten etwa"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEIC olarak yaklaşık"
           }
         }
       }
@@ -1161,6 +1209,54 @@
         }
       }
     },
+    "Count again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu zählen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden say"
+          }
+        }
+      }
+    },
+    "Counting photos…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos werden gezählt …"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflar sayılıyor…"
+          }
+        }
+      }
+    },
+    "Counts your photos by type and shows how much a conversion to HEIC could free. Nothing is changed. Turn it off and everything about photos disappears again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt deine Fotos nach Typ und zeigt, wie viel eine Umwandlung in HEIC freigeben könnte. Es wird nichts verändert. Schalte es aus, und alles zu Fotos verschwindet wieder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflarını türe göre sayar ve HEIC’e dönüştürmenin ne kadar yer açabileceğini gösterir. Hiçbir şey değiştirilmez. Kapatırsan fotoğraflarla ilgili her şey yeniden kaybolur."
+          }
+        }
+      }
+    },
     "Delete %lld originals": {
       "localizations": {
         "en": {
@@ -1267,6 +1363,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud'dan indiriliyor"
+          }
+        }
+      }
+    },
+    "Edited and Portrait photos are skipped: %lld · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitete und Porträtfotos werden übersprungen: %lld · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenlenmiş ve portre fotoğraflar atlanır: %lld · %@"
           }
         }
       }
@@ -1607,6 +1719,22 @@
         }
       }
     },
+    "Live Photos: %lld short videos · %@ (not touched)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Photos: %lld kurze Videos · %@ (bleiben unverändert)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı Fotoğraflar: %lld kısa video · %@ (dokunulmaz)"
+          }
+        }
+      }
+    },
     "Looking at your videos…": {
       "localizations": {
         "de": {
@@ -1927,6 +2055,38 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer"
+          }
+        }
+      }
+    },
+    "PNG / screenshots": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG / Bildschirmfotos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG / ekran görüntüleri"
+          }
+        }
+      }
+    },
     "Pause and switch to compare the same moment. Pinch to zoom.": {
       "localizations": {
         "de": {
@@ -1987,6 +2147,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duraklatıldı: iPhone'un ısındı. Soğuyunca devam eder."
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflar"
+          }
+        }
+      }
+    },
+    "Photos (experimental)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos (experimentell)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflar (deneysel)"
           }
         }
       }
@@ -2581,6 +2773,22 @@
         }
       }
     },
+    "Test · only counts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test · zählt nur"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test · sadece sayar"
+          }
+        }
+      }
+    },
     "The original is already deleted. You're watching the copy.": {
       "localizations": {
         "de": {
@@ -2801,6 +3009,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "sonra ≈ %@"
+          }
+        }
+      }
+    },
+    "could be freed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frei werden"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "boşaltılabilir"
           }
         }
       }

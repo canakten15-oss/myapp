@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage("constantQuality") private var constantQuality = false
+    @AppStorage("photosEnabled") private var photosEnabled = false
     @EnvironmentObject private var model: LibraryViewModel
     @Environment(\.dismiss) private var dismiss
 
@@ -23,6 +24,13 @@ struct SettingsView: View {
                     Stepper("Only list videos over \(model.minSizeMB) MB", value: $model.minSizeMB, in: 20...2000, step: 20)
                 } footer: {
                     Text("Edited, slo-mo, time-lapse and shared videos are always skipped so nothing gets lost.")
+                }
+
+                Section {
+                    Toggle("Photos (experimental)", isOn: $photosEnabled)
+                        .accessibilityIdentifier("photosToggle")
+                } footer: {
+                    Text("Counts your photos by type and shows how much a conversion to HEIC could free. Nothing is changed. Turn it off and everything about photos disappears again.")
                 }
 
                 Section {

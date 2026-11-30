@@ -72,6 +72,7 @@ struct LibraryView: View {
     @State private var showSettings = false
     @State private var visible: Set<String> = []
     @State private var heldID: String?
+    @AppStorage("photosEnabled") private var photosEnabled = false
 
     var body: some View {
         Group {
@@ -83,6 +84,7 @@ struct LibraryView: View {
                         header
                         if !model.resumableIDs.isEmpty { ResumeCard() }
                         HeroView()
+                        if photosEnabled { PhotoOverviewCard() }
                         tabs
                         content
                     }
@@ -97,6 +99,7 @@ struct LibraryView: View {
             }
         }
         .task { if model.items.isEmpty { await model.scan() } }
+        .task(id: photosEnabled) { if photosEnabled && model.photoStats == nil { await model.scanPhotos() } }
         .sheet(isPresented: $showSettings) { SettingsView().environment(\.theme, theme) }
         .sheet(item: $compare) { r in CompareView(originalID: r.originalID, copyID: r.copyID) }
     }
@@ -320,6 +323,84 @@ struct HeroView: View {
                 }
                 .padding(.top, 8)
             }
+        }
+    }
+}
+
+/// Experimental (Settings → Photos): what's in the photo library by type, and what HEIC could free.
+/// Only counts; nothing is changed.
+struct PhotoOverviewCard: View {
+    @EnvironmentObject private var model: LibraryViewModel
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Panel(padding: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("Photos", systemImage: "photo.on.rectangle")
+                        .font(.subheadline.weight(.bold))
+                    Spacer()
+                    Text("Test · only counts").font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 8).frame(height: 22)
+                        .background(Palette.surface2, in: Capsule())
+                        .foregroundStyle(Palette.secondary)
+                }
+                if let p = model.photoScanProgress {
+                    ProgressView(value: p) { Text("Counting photos…").font(.caption) }
+                } else if let s = model.photoStats {
+                    Text("\(s.totalCount) photos · \(Format.bytes(s.totalBytes))")
+                        .font(.footnote).foregroundStyle(Palette.secondary)
+                    ForEach(PhotoKind.allCases) { kind in
+                        if let g = s.groups[kind], g.count > 0 {
+                            PhotoKindRow(kind: kind, group: g, total: s.totalBytes)
+                        }
+                    }
+                    if s.liveCount > 0 {
+                        Text("Live Photos: \(s.liveCount) short videos · \(Format.bytes(s.liveVideoBytes)) (not touched)")
+                            .font(.caption2).foregroundStyle(Palette.secondary)
+                    }
+                    if s.skippedCount > 0 {
+                        Text("Edited and Portrait photos are skipped: \(s.skippedCount) · \(Format.bytes(s.skippedBytes))")
+                            .font(.caption2).foregroundStyle(Palette.secondary)
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("As HEIC, about").font(.subheadline)
+                        Text(Format.bytes(s.potentialSavings)).font(.slashNumber(26)).foregroundStyle(theme.text)
+                        Text("could be freed").font(.subheadline)
+                    }
+                    Button("Count again") { Task { await model.scanPhotos() } }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.text)
+                }
+            }
+            .foregroundStyle(Palette.text)
+        }
+        .accessibilityIdentifier("photoOverview")
+    }
+}
+
+private struct PhotoKindRow: View {
+    @Environment(\.theme) private var theme
+    let kind: PhotoKind
+    let group: PhotoStats.Group
+    let total: Int64
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(kind.label).font(.footnote.weight(.semibold))
+                Spacer()
+                Text("\(group.count) · \(Format.bytes(group.bytes))").font(.footnote.monospacedDigit())
+                    .foregroundStyle(Palette.secondary)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Palette.track)
+                    Capsule().fill(kind.estimatedSavings > 0 ? theme.color : Palette.stroke)
+                        .frame(width: max(4, geo.size.width * Double(group.bytes) / Double(max(total, 1))))
+                }
+            }
+            .frame(height: 6)
         }
     }
 }
