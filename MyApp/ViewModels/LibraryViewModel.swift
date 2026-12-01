@@ -83,7 +83,12 @@ final class LibraryViewModel: ObservableObject {
         shrunk = Self.load([ShrunkRecord].self, key: "shrunkRecords") ?? []
         rejected = Self.load([RejectedRecord].self, key: "rejectedRecords") ?? []
         Self.cleanTemporaryFiles()
+        reportObserver = NotificationCenter.default.addObserver(forName: .slashReportLine, object: nil, queue: .main) { [weak self] note in
+            guard let line = note.object as? String else { return }
+            MainActor.assumeIsolated { self?.appendReport(line) }
+        }
     }
+    private var reportObserver: NSObjectProtocol?
 
     // MARK: derived
 

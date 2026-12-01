@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ freed from photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bei Fotos freigegeben"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflardan %@ boşaltıldı"
+          }
+        }
+      }
+    },
     "%@ freed so far": {
       "localizations": {
         "de": {
@@ -109,6 +125,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ → %@"
+          }
+        }
+      }
+    },
+    "%lld biggest first · estimate, the check decides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld, die größten zuerst · Schätzung, die Prüfung entscheidet"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "önce en büyük %lld · tahmin, kontrol karar verir"
+          }
+        }
+      }
+    },
+    "%lld converted · %lld kept as they are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld umgewandelt · %lld unverändert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dönüştürüldü · %lld olduğu gibi"
           }
         }
       }
@@ -263,6 +311,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld orijinal hâlâ arşivinde. %@ boşaltmak için sil."
+          }
+        }
+      }
+    },
+    "%lld photo originals still in your library. Delete them to free %@.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo original still in your library. Delete it to free %@."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo originals still in your library. Delete them to free %@."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto-Original noch in deiner Mediathek. Lösche es, um %@ freizugeben."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto-Originale noch in deiner Mediathek. Lösche sie, um %@ freizugeben."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fotoğraf orijinali hâlâ arşivinde. %@ boşaltmak için sil."
+          }
+        }
+      }
+    },
+    "%lld photos converted · %lld kept as they are": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo converted · %lld kept as they are"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos converted · %lld kept as they are"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto umgewandelt · %lld unverändert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos umgewandelt · %lld unverändert"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fotoğraf dönüştürüldü · %lld olduğu gibi"
           }
         }
       }
@@ -1241,6 +1381,22 @@
         }
       }
     },
+    "Counts your photos by type and can convert screenshots (PNG) and JPEG photos to HEIC. Every copy is checked; originals are only deleted after you confirm. Turn it off and everything about photos disappears again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt deine Fotos nach Typ und kann Bildschirmfotos (PNG) und JPEG-Fotos in HEIC umwandeln. Jede Kopie wird geprüft; Originale werden erst nach deiner Bestätigung gelöscht. Schalte es aus, und alles zu Fotos verschwindet wieder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflarını türe göre sayar ve ekran görüntülerini (PNG) ve JPEG fotoğrafları HEIC’e dönüştürebilir. Her kopya kontrol edilir; orijinaller ancak sen onaylayınca silinir. Kapatırsan fotoğraflarla ilgili her şey yeniden kaybolur."
+          }
+        }
+      }
+    },
     "Counts your photos by type and shows how much a conversion to HEIC could free. Nothing is changed. Turn it off and everything about photos disappears again.": {
       "localizations": {
         "de": {
@@ -1319,6 +1475,22 @@
         }
       }
     },
+    "Delete photo originals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto-Originale löschen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf orijinallerini sil"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -1363,6 +1535,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud'dan indiriliyor"
+          }
+        }
+      }
+    },
+    "Each photo is converted and checked at full size. If the copy loses visible detail or colour, the original is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Foto wird umgewandelt und in voller Größe geprüft. Verliert die Kopie sichtbar Details oder Farbe, wird das Original behalten."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her fotoğraf dönüştürülür ve tam boyutta kontrol edilir. Kopya görünür ayrıntı veya renk kaybederse orijinal korunur."
+          }
+        }
+      }
+    },
+    "Each screenshot is converted and checked at full size. Text has to stay sharp, or the original is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Bildschirmfoto wird umgewandelt und in voller Größe geprüft. Text muss scharf bleiben, sonst wird das Original behalten."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her ekran görüntüsü dönüştürülür ve tam boyutta kontrol edilir. Yazı net kalmalı, yoksa orijinal korunur."
           }
         }
       }
@@ -1479,6 +1683,22 @@
         }
       }
     },
+    "Finding photos to shrink…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche Fotos zum Verkleinern …"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçültülecek fotoğraflar aranıyor…"
+          }
+        }
+      }
+    },
     "Finishing file": {
       "localizations": {
         "de": {
@@ -1555,6 +1775,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başla"
+          }
+        }
+      }
+    },
+    "How many": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie viele"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaç tane"
           }
         }
       }
@@ -1651,6 +1887,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kesintiye uğradı. Slash açıkken yeniden yapılacak."
+          }
+        }
+      }
+    },
+    "JPEG photos → HEIC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPEG-Fotos → HEIC"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPEG fotoğraflar → HEIC"
+          }
+        }
+      }
+    },
+    "Keep Slash open. The screen stays on while it works.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass Slash geöffnet. Der Bildschirm bleibt an, solange es arbeitet."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slash'ı açık tut. Çalışırken ekran açık kalır."
           }
         }
       }
@@ -2151,6 +2419,22 @@
         }
       }
     },
+    "Photo %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %lld von %lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf %lld / %lld"
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "de": {
@@ -2179,6 +2463,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraflar (deneysel)"
+          }
+        }
+      }
+    },
+    "Pinch or double-tap to zoom. Switch to compare the same spot.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufziehen oder doppelt tippen zum Zoomen. Wechsle, um dieselbe Stelle zu vergleichen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştırmak için iki parmakla aç veya çift dokun. Aynı yeri karşılaştırmak için geçiş yap."
           }
         }
       }
@@ -2307,6 +2607,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraflar'a kaydediliyor"
+          }
+        }
+      }
+    },
+    "Screenshots → HEIC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmfotos → HEIC"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran görüntüleri → HEIC"
           }
         }
       }
@@ -2455,6 +2771,38 @@
         }
       }
     },
+    "Shrink JPEG photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPEG-Fotos verkleinern"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JPEG fotoğrafları küçült"
+          }
+        }
+      }
+    },
+    "Shrink screenshots": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmfotos verkleinern"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran görüntülerini küçült"
+          }
+        }
+      }
+    },
     "Shrunk videos show up here, so you can compare them with the original.": {
       "localizations": {
         "de": {
@@ -2515,6 +2863,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atla"
+          }
+        }
+      }
+    },
+    "Slash %lld photos": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Slash %lld photo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Slash %lld photos"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto verkleinern"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos verkleinern"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fotoğrafı küçült"
           }
         }
       }
@@ -2741,6 +3135,22 @@
         }
       }
     },
+    "Tap a photo to compare it with the original. Zoom in on text and fine detail.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf ein Foto, um es mit dem Original zu vergleichen. Zoome auf Text und feine Details."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinalle karşılaştırmak için bir fotoğrafa dokun. Yazıya ve ince ayrıntılara yakınlaş."
+          }
+        }
+      }
+    },
     "Tap to select · hold to preview": {
       "localizations": {
         "de": {
@@ -2753,6 +3163,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçmek için dokun · önizleme için basılı tut"
+          }
+        }
+      }
+    },
+    "Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
           }
         }
       }
@@ -2785,6 +3211,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Test · sadece sayar"
+          }
+        }
+      }
+    },
+    "The original is already deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original ist bereits gelöscht."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinal zaten silindi."
           }
         }
       }
@@ -3025,6 +3467,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "boşaltılabilir"
+          }
+        }
+      }
+    },
+    "iOS asks you to confirm. Deleted photos stay in “Recently Deleted” for 30 days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS fragt nach einer Bestätigung. Gelöschte Fotos bleiben 30 Tage in „Zuletzt gelöscht“."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS onay ister. Silinen fotoğraflar 30 gün boyunca “Son Silinenler”de kalır."
           }
         }
       }

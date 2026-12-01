@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.5 - 2026-12-01
+- Experimental, behind Settings → Photos: convert screenshots (PNG) and JPEG photos to HEIC. Choose 50 / 200 / 1000 / all (biggest first). Each copy is checked at full size: average and worst spots of brightness plus colour; screenshots need more (text must stay sharp). Tries quality 0.70/0.80/0.90 for screenshots, 0.60/0.70/0.80 for photos and keeps the first that passes and is clearly smaller. Date, place, camera data, orientation, favourite, albums and the HDR gain map are kept. Edited, Portrait and Live Photos are skipped. Compare at full size with zoom, then delete originals (iOS asks). One line per batch in the test report
+
 ## 0.9.4 - 2026-11-30
 - Experimental, off by default: Settings → Photos. Counts photos by type (HEIC, JPEG, PNG/screenshots, RAW/ProRAW), shows GB per type and what a conversion to HEIC could free. Only counts, changes nothing; the count also goes into the test report. Turning it off removes everything about photos
 

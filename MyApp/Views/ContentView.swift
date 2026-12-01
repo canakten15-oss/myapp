@@ -340,7 +340,7 @@ struct PhotoOverviewCard: View {
                     Label("Photos", systemImage: "photo.on.rectangle")
                         .font(.subheadline.weight(.bold))
                     Spacer()
-                    Text("Test · only counts").font(.caption2.weight(.semibold))
+                    Text("Test").font(.caption2.weight(.semibold))
                         .padding(.horizontal, 8).frame(height: 22)
                         .background(Palette.surface2, in: Capsule())
                         .foregroundStyle(Palette.secondary)
@@ -371,6 +371,7 @@ struct PhotoOverviewCard: View {
                     Button("Count again") { Task { await model.scanPhotos() } }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(theme.text)
+                    PhotoActions()
                 }
             }
             .foregroundStyle(Palette.text)

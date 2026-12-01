@@ -1,5 +1,6 @@
 import Foundation
 import Photos
+import UniformTypeIdentifiers
 import UIKit
 
 /// Everything that touches the user's photo library.
@@ -139,6 +140,80 @@ enum PhotoLibraryService {
     // MARK: "Slash – compressed" album (every copy lands here too, for easy comparison)
 
     static let compressedAlbumTitle = "Slash – compressed"
+
+    // MARK: photos (experimental, behind Settings → Photos)
+
+    struct PhotoCandidate: Identifiable {
+        let asset: PHAsset
+        let bytes: Int64
+        let kind: PhotoKind
+        var id: String { asset.localIdentifier }
+    }
+
+    /// PNG or JPEG photos that may be converted: not edited, not Portrait, not Live, no RAW pair. Biggest first.
+    static func photoCandidates(kind: PhotoKind, excluding done: Set<String>) -> [PhotoCandidate] {
+        let options = PHFetchOptions()
+        options.includeAssetSourceTypes = [.typeUserLibrary]
+        let assets = PHAsset.fetchAssets(with: .image, options: options)
+        var out: [PhotoCandidate] = []
+        assets.enumerateObjects { asset, _, _ in
+            guard !done.contains(asset.localIdentifier),
+                  !asset.mediaSubtypes.contains(.photoDepthEffect),
+                  !asset.mediaSubtypes.contains(.photoLive) else { return }
+            let resources = PHAssetResource.assetResources(for: asset)
+            guard resources.count == 1, let main = resources.first, main.type == .photo,
+                  PhotoKind.from(uti: main.uniformTypeIdentifier) == kind else { return }
+            let bytes = ((main.value(forKey: "fileSize") as? NSNumber)?.int64Value) ?? 0
+            out.append(PhotoCandidate(asset: asset, bytes: bytes, kind: kind))
+        }
+        return out.sorted { $0.bytes > $1.bytes }
+    }
+
+    /// The original file's bytes (downloads from iCloud if needed).
+    static func loadPhotoData(_ asset: PHAsset) async throws -> Data {
+        let options = PHImageRequestOptions()
+        options.version = .original
+        options.deliveryMode = .highQualityFormat
+        options.isNetworkAccessAllowed = true
+        options.isSynchronous = false
+        return try await withCheckedThrowingContinuation { cont in
+            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, _, info in
+                if let data { cont.resume(returning: data) }
+                else { cont.resume(throwing: (info?[PHImageErrorKey] as? Error) ?? AppError.loadFailed) }
+            }
+        }
+    }
+
+    /// Saves the HEIC copy next to the original: same date, place, favourite, albums, plus the Slash album.
+    static func savePhoto(_ data: Data, basedOn original: PHAsset) async throws -> String {
+        let copiesAlbum = try await compressedAlbum()
+        var albums: [PHAssetCollection] = [copiesAlbum]
+        PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
+            .enumerateObjects { collection, _, _ in
+                if collection.canPerform(.addContent) { albums.append(collection) }
+            }
+        let name = (PHAssetResource.assetResources(for: original).first?.originalFilename as NSString?)?
+            .deletingPathExtension ?? "IMG"
+        let targetAlbums = albums
+        let newIdentifier = Box("")
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            let options = PHAssetResourceCreationOptions()
+            options.originalFilename = name + ".HEIC"
+            options.uniformTypeIdentifier = UTType.heic.identifier
+            request.addResource(with: .photo, data: data, options: options)
+            request.creationDate = original.creationDate
+            request.location = original.location
+            request.isFavorite = original.isFavorite
+            if let placeholder = request.placeholderForCreatedAsset {
+                newIdentifier.value = placeholder.localIdentifier
+                for album in targetAlbums {
+                    PHAssetCollectionChangeRequest(for: album)?.addAssets([placeholder] as NSArray)
+                }
+            }
+        }
+        return newIdentifier.value
+    }
 
     static func compressedAlbum() async throws -> PHAssetCollection {
         if let existing = findCompressedAlbum() { return existing }

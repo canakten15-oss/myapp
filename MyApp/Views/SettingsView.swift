@@ -30,7 +30,7 @@ struct SettingsView: View {
                     Toggle("Photos (experimental)", isOn: $photosEnabled)
                         .accessibilityIdentifier("photosToggle")
                 } footer: {
-                    Text("Counts your photos by type and shows how much a conversion to HEIC could free. Nothing is changed. Turn it off and everything about photos disappears again.")
+                    Text("Counts your photos by type and can convert screenshots (PNG) and JPEG photos to HEIC. Every copy is checked; originals are only deleted after you confirm. Turn it off and everything about photos disappears again.")
                 }
 
                 Section {
