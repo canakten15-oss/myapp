@@ -179,9 +179,16 @@ final class LibraryViewModel: ObservableObject {
         }.value
         allVideosBytes = result.allVideosBytes
         allVideosCount = result.allVideosCount
+        // a batch started while scanning (from the cached list): keep its items and statuses
+        if isRunning { isScanning = false; return }
         // keep the user's selection across rescans
         let selected = Set(items.filter(\.isSelected).map(\.id))
-        items = result.items.map { var i = $0; i.isSelected = selected.contains(i.id); return i }
+        // a batch may have finished while this scan ran: drop what was done since
+        var doneNow = Set(defaults.stringArray(forKey: "processedAssetIDs") ?? [])
+        for r in shrunk { doneNow.insert(r.originalID); doneNow.insert(r.copyID) }
+        for r in rejected { doneNow.insert(r.originalID) }
+        items = result.items.filter { !doneNow.contains($0.id) }
+            .map { var i = $0; i.isSelected = selected.contains(i.id); return i }
         let present = Set(items.map(\.id))
         resumableIDs = resumableIDs.filter { present.contains($0) }
         isScanning = false

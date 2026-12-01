@@ -510,7 +510,6 @@ struct ActionPanel: View {
 
                 Button { model.start() } label: { Text("Slash \(model.selectedItems.count) videos") }
                     .buttonStyle(SlashButtonStyle())
-                    .disabled(model.isScanning)
                     .accessibilityIdentifier("compressButton")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

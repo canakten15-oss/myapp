@@ -25,7 +25,7 @@ struct WorkingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 header
                 card
                 StepsRow(status: reveal == nil ? current?.status : .done(savedBytes: 0))
@@ -36,8 +36,8 @@ struct WorkingView: View {
                         .foregroundStyle(.orange)
                 }
                 QueueStrip()
-                Text("Keep Slash open. The screen stays on while it works. If you leave, it continues when you come back.")
-                    .font(.caption)
+                Text("Keep Slash open while it works.")
+                    .font(.caption2)
                     .foregroundStyle(Palette.secondary)
                 ads_
             }
@@ -70,7 +70,7 @@ struct WorkingView: View {
     private var header: some View {
         HStack {
             Text("Video \(min(model.batchDone + (reveal == nil ? 1 : 0), model.batchTotal)) of \(model.batchTotal)")
-                .font(.slashDisplay(26))
+                .font(.slashDisplay(22))
                 .textCase(.uppercase)
                 .contentTransition(.numericText())
                 .accessibilityIdentifier("workingTitle")
@@ -78,7 +78,7 @@ struct WorkingView: View {
             Button { confirmStop = true } label: {
                 Text("Stop")
                     .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 18).frame(height: 40)
+                    .padding(.horizontal, 16).frame(height: 34)
                     .background(Palette.surface2, in: Capsule())
                     .foregroundStyle(Palette.text)
             }
@@ -105,22 +105,22 @@ struct WorkingView: View {
                 // the size reveal: rolls down with suspense, lands, then the saving pops
                 VStack(alignment: .leading, spacing: 6) {
                     RevealValue(from: Double(reveal.before), to: Double(reveal.after), duration: 1.5, delay: 0.25,
-                                font: .slashNumber(60), color: .white, ticks: true, format: Format.bytesD) {
+                                font: .slashNumber(46), color: .white, ticks: true, format: Format.bytesD) {
                         withAnimation(.spring(duration: 0.35, bounce: 0.3)) { revealLanded = true }
                     }
                     if revealLanded {
                         Text(verbatim: "−\(reveal.before > 0 ? Int((1 - Double(reveal.after) / Double(reveal.before)) * 100) : 0)%")
-                            .font(.slashNumber(28))
+                            .font(.slashNumber(22))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 12).frame(height: 38)
+                            .padding(.horizontal, 10).frame(height: 30)
                             .background(theme.color, in: Capsule())
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
                 .padding(16)
             } else {
-                Odometer(text: "\(Int(itemProgress * 100))%", font: .slashNumber(64), color: .white)
-                    .padding(16)
+                Odometer(text: "\(Int(itemProgress * 100))%", font: .slashNumber(48), color: .white)
+                    .padding(14)
             }
 
             if reveal == nil, let item = current {
@@ -138,8 +138,8 @@ struct WorkingView: View {
                 .padding(12)
             }
         }
-        .frame(height: 260)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .frame(height: 190)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .animation(.spring(duration: 0.5), value: reveal?.id)
     }
 
@@ -329,14 +329,14 @@ private struct QueueThumb: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Thumbnail(asset: item.asset, size: 64)
+            Thumbnail(asset: item.asset, size: 48)
                 .saturation(item.status.isWorking || sizes != nil ? 1 : 0.2)
                 .opacity(item.status.isWorking || item.status.isFinished ? 1 : 0.45)
             if let sizes, sizes.0 > 0 {
                 Text(verbatim: "−\(Int((1 - Double(sizes.1) / Double(sizes.0)) * 100))%")
-                    .font(.slashNumber(15))
+                    .font(.slashNumber(12))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 6).frame(height: 20)
+                    .padding(.horizontal, 5).frame(height: 16)
                     .background(theme.color, in: Capsule())
                     .padding(.bottom, 4)
                     .transition(.scale.combined(with: .opacity))
@@ -346,7 +346,7 @@ private struct QueueThumb: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).padding(.bottom, 6)
             }
         }
-        .frame(width: 64, height: 64)
+        .frame(width: 48, height: 48)
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
             .stroke(item.status.isWorking ? theme.color : .clear, lineWidth: 3))
         .animation(.spring(duration: 0.4), value: sizes?.1)

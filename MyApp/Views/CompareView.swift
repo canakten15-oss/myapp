@@ -16,7 +16,8 @@ struct CompareView: View {
     @StateObject private var players = ComparePlayers()
     @State private var mode: Mode = .split
     @State private var split: CGFloat = 0.5
-    @State private var holding = false
+    /// Hold anywhere (≥ 0.35 s) = full original; lets go = back. Doesn't start on the slash handle.
+    @GestureState private var holding = false
     @State private var zoom: CGFloat = 1
     @State private var lastZoom: CGFloat = 1
     @State private var pan: CGSize = .zero
@@ -43,6 +44,7 @@ struct CompareView: View {
                             }
                             .scaleEffect(zoom)
                             .offset(pan)
+                            .allowsHitTesting(false)   // zoomed video must not cover the buttons below
                             if shown == .split { divider(in: geo.size) }
                             labels
                         } else {
@@ -51,6 +53,7 @@ struct CompareView: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .contentShape(Rectangle())
+                    .coordinateSpace(name: "compare")
                     .gesture(MagnifyGesture()
                         .onChanged { zoom = min(max(1, lastZoom * $0.magnification), 6) }
                         .onEnded { _ in lastZoom = zoom; if zoom <= 1.01 { withAnimation { pan = .zero; lastPan = .zero } } })
@@ -65,9 +68,13 @@ struct CompareView: View {
                             zoom = zoom > 1 ? 1 : 3; lastZoom = zoom; pan = .zero; lastPan = .zero
                         }
                     }
-                    .onLongPressGesture(minimumDuration: 0.3, maximumDistance: 20, pressing: { down in
-                        withAnimation(.easeOut(duration: 0.12)) { holding = down }
-                    }, perform: {})
+                    .simultaneousGesture(
+                        LongPressGesture(minimumDuration: 0.35)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .updating($holding) { value, state, _ in
+                                if case .second(true, _) = value { state = true }
+                            })
+                    .animation(.easeOut(duration: 0.12), value: holding)
                 }
 
                 controls
@@ -114,13 +121,14 @@ struct CompareView: View {
             }
             .stroke(Color.white, lineWidth: 3)
             .shadow(color: theme.text.opacity(0.8), radius: 6)
+            .allowsHitTesting(false)
             Circle()
                 .fill(theme.color)
                 .overlay(Image(systemName: "chevron.left.chevron.right").font(.caption.weight(.heavy)).foregroundStyle(.white))
                 .frame(width: 40, height: 40)
                 .shadow(radius: 6)
                 .position(x: x, y: size.height / 2)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                .highPriorityGesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("compare")).onChanged { v in
                     split = min(max(v.location.x / size.width, 0.05), 0.95)
                 })
                 .accessibilityLabel("Split position")
@@ -195,29 +203,81 @@ final class ComparePlayers: ObservableObject {
         } else {
             originalMissing = true
         }
-        // keep the original in step with the copy
-        observer = copy?.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] t in
+        // keep the original in step with the copy: small drift → nudge its speed (smooth),
+        // big drift (> 0.25 s) → pause both, line up, restart on the same clock tick
+        copy?.automaticallyWaitsToMinimizeStalling = false
+        original?.automaticallyWaitsToMinimizeStalling = false
+        observer = copy?.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.2, preferredTimescale: 600), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.time = t.seconds
-                if let o = self.original, abs(o.currentTime().seconds - t.seconds) > 0.08 {
-                    o.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
+                guard self.playing, !self.syncing, let o = self.original else { return }
+                let drift = o.currentTime().seconds - t.seconds
+                if abs(drift) > 0.25 {
+                    self.startTogether()
+                } else if abs(drift) > 0.012 {
+                    o.rate = Float(min(max(1 - drift * 1.5, 0.9), 1.1))
+                } else if o.rate != 1 {
+                    o.rate = 1
                 }
             }
         }
-        togglePlay()
+        startTogether()
+    }
+
+    private var syncing = false
+    private var resumeAfterScrub: Task<Void, Never>?
+
+    /// Both players start at the same position on the same clock tick.
+    private func startTogether() {
+        guard let c = copy else { return }
+        syncing = true
+        c.pause(); original?.pause()
+        let t = c.currentTime()
+        let group = DispatchGroup()
+        for p in [c, original].compactMap({ $0 }) {
+            group.enter()
+            p.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero) { _ in group.leave() }
+        }
+        group.notify(queue: .main) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let host = CMTimeAdd(CMClockGetTime(CMClockGetHostTimeClock()), CMTime(seconds: 0.12, preferredTimescale: 600))
+                c.setRate(1, time: t, atHostTime: host)
+                self.original?.setRate(1, time: t, atHostTime: host)
+                self.playing = true
+                self.syncing = false
+            }
+        }
     }
 
     func togglePlay() {
-        if playing { copy?.pause(); original?.pause() } else { copy?.play(); original?.play() }
-        playing.toggle()
+        if playing {
+            copy?.pause(); original?.pause()
+            playing = false
+        } else {
+            startTogether()
+        }
     }
 
     func seek(to seconds: Double) {
         let t = CMTime(seconds: seconds, preferredTimescale: 600)
         time = seconds
+        let wasPlaying = playing || resumeAfterScrub != nil
+        copy?.pause(); original?.pause()
+        playing = false
         copy?.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
         original?.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
+        resumeAfterScrub?.cancel()
+        resumeAfterScrub = nil
+        if wasPlaying {
+            resumeAfterScrub = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled else { return }
+                self.resumeAfterScrub = nil
+                self.startTogether()
+            }
+        }
     }
 
     func stop() {

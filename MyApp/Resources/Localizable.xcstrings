@@ -2035,6 +2035,22 @@
         }
       }
     },
+    "Keep Slash open while it works.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass Slash geöffnet, solange es arbeitet."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slash çalışırken uygulamayı açık tut."
+          }
+        }
+      }
+    },
     "Keep Slash open. The screen stays on while it works.": {
       "localizations": {
         "de": {
@@ -2767,6 +2783,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraflar (deneysel)"
+          }
+        }
+      }
+    },
+    "Pinch or double-tap to zoom. Hold anywhere or switch to see the original at the same spot.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufziehen oder doppelt tippen zum Zoomen. Halte irgendwo gedrückt oder wechsle, um das Original an derselben Stelle zu sehen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştırmak için iki parmakla aç veya çift dokun. Orijinali aynı yerde görmek için herhangi bir yere basılı tut ya da geçiş yap."
           }
         }
       }

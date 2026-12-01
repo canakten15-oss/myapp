@@ -240,6 +240,8 @@ struct PhotoCompareView: View {
     let originalID: String
     let copyID: String
     @State private var showOriginal = false
+    /// Hold anywhere = the original, at the same zoom and spot; let go = back to the copy.
+    @GestureState private var holding = false
     @State private var original: UIImage?
     @State private var copy: UIImage?
     @State private var zoom: CGFloat = 1
@@ -259,9 +261,10 @@ struct PhotoCompareView: View {
                 GeometryReader { geo in
                     ZStack {
                         Color.black
-                        if let image = showOriginal ? original : copy {
+                        if let image = (showOriginal || holding) ? original : copy {
                             Image(uiImage: image).resizable().scaledToFit()
                                 .scaleEffect(zoom).offset(offset)
+                                .allowsHitTesting(false)   // the zoomed picture must not cover the switch below
                         } else if showOriginal && original == nil && copy != nil {
                             Text("The original is already deleted.").foregroundStyle(.white)
                         } else {
@@ -270,6 +273,16 @@ struct PhotoCompareView: View {
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
+                    .contentShape(Rectangle())
+                    .overlay(alignment: .topLeading) {
+                        Badge { Text((showOriginal || holding) ? "Original" : "Copy") }.padding(10)
+                    }
+                    .simultaneousGesture(
+                        LongPressGesture(minimumDuration: 0.3)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .updating($holding) { value, state, _ in
+                                if case .second(true, _) = value { state = true }
+                            })
                     .gesture(MagnificationGesture()
                         .onChanged { zoom = max(1, lastZoom * $0) }
                         .onEnded { _ in lastZoom = zoom })
@@ -281,7 +294,7 @@ struct PhotoCompareView: View {
                         withAnimation { zoom = zoom > 1 ? 1 : 3; lastZoom = zoom; offset = .zero; lastOffset = .zero }
                     }
                 }
-                Text("Pinch or double-tap to zoom. Switch to compare the same spot.")
+                Text("Pinch or double-tap to zoom. Hold anywhere or switch to see the original at the same spot.")
                     .font(.caption).foregroundStyle(Palette.secondary)
             }
             .padding()

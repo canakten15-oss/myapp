@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 - 2026-12-02
+- Compare (video): holding for the original no longer starts when you touch the slash handle; the handle drag always wins. Both videos start on the same clock tick; small drift is corrected by nudging the original's speed instead of seeking (no more jumps); scrubbing pauses both and restarts them together
+- Compare (video + photo): a zoomed picture no longer covers the buttons below, so you can switch Copy/Original while zoomed at the same spot. Photos: hold anywhere for the original too
+- Working screen more compact (card 190 pt, smaller queue thumbs) so the ad space at the bottom stays free
+- The Slash button is ready right away: a batch can start from the instantly shown list while the library scan is still running; the scan then doesn't touch the running batch
+
 ## 0.10.0 - 2026-12-01
 Design pass (spec: docs/UI_SPEC.md) plus quality safety nets.
 - Safety nets: minimum bitrate for the picture size (≈ 7.5 Mbit/s 4K30, 11 Mbit/s 4K60) and a flat-curve brake (a much smaller piece that scores the same means the score is blind: don't go lower). Found with an iPhone 7 video that went to 2 Mbit/s with visible blocks while SSIM still said 0.97. A "worst spots + colour" check was measured on real pairs and dropped: it scored a good copy worse than the bad one
