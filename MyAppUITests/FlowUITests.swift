@@ -35,17 +35,28 @@ final class FlowUITests: XCTestCase {
             if !allow.waitForExistence(timeout: 3) { break }
         }
 
+        // 1b. First-wow moment ("Slash could free …") after access, once
+        let wow = app.buttons["firstWowDone"]
+        if wow.waitForExistence(timeout: 30) {
+            sleep(2)
+            shot(app, "1b-first-wow")
+            wow.tap()
+        }
+
         // 2. The test video is listed and NOT pre-selected
         let row = app.buttons["videoRow"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "no video listed after granting access")
         shot(app, "2-list")
         XCTAssertFalse(row.isSelected, "video was pre-selected")
         let compress = app.buttons["compressButton"]
-        XCTAssertFalse(compress.isEnabled, "Compress enabled with nothing selected")
+        XCTAssertFalse(compress.exists && compress.isEnabled, "Compress available with nothing selected")
 
         // 3. Select, pick Best quality, compress
         row.tap()
-        XCTAssertTrue(compress.isEnabled, "Compress not enabled after selecting a video")
+        XCTAssertTrue(compress.waitForExistence(timeout: 5), "panel did not open after selecting a video")
+        let enabled = NSPredicate(format: "isEnabled == true")
+        expectation(for: enabled, evaluatedWith: compress)
+        waitForExpectations(timeout: 60)
         app.buttons["Best quality"].tap()
         shot(app, "2b-selected")
         compress.tap()
@@ -53,9 +64,11 @@ final class FlowUITests: XCTestCase {
 
         // 4. Working screen appears, then finishes
         XCTAssertTrue(app.staticTexts["workingTitle"].waitForExistence(timeout: 20), "working screen did not appear")
+        sleep(3)
         shot(app, "3-working")
         let delete = app.buttons["deleteOriginals"]
         XCTAssertTrue(delete.waitForExistence(timeout: 240), "batch did not finish with a copy saved")
+        sleep(2)
         shot(app, "4-done")
 
         // 4b. Compare: watch the copy, switch to the original, close

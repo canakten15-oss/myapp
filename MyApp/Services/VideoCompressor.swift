@@ -74,6 +74,7 @@ final class VideoCompressor {
         let pixelsPerSecond = abs(size.width * size.height) * Double(fps > 0 ? fps : 30)
         let source = Double(dataRate)
         sourceInfo = String(format: "%.0f fps · %.0f Mbit/s", fps, source / 1_000_000)
+        minBitrate = Self.minimumBitrate(width: size.width, height: size.height, fps: Double(fps))
 
         if source > 0 && source / pixelsPerSecond < Self.efficientSourceBPP { return .alreadyEfficient }
         encodedRungs = 0
@@ -115,7 +116,7 @@ final class VideoCompressor {
 
         // ---- short videos (or no probe possible): fixed ladder
         let bitrates: [Int] = source > 0
-            ? quality.bitrateRatios.map { Int(source * $0) }
+            ? quality.bitrateRatios.map { max(Int(source * $0), min(minBitrate, Int(source * 0.8))) }
             : quality.fallbackBPP.map { Int(pixelsPerSecond * $0) }
         var lastScore = 0.0
         for (rung, bitrate) in bitrates.enumerated() {
@@ -141,18 +142,30 @@ final class VideoCompressor {
         var lo = 0.20, hi = 0.95
         var q = quality.cqStart
         var lowestPass: Double?
+        var lowestPassMeasure: (bitrate: Int, score: Double)?
         var bestFail = 0.0
+        var floorHit = false
         for _ in 0..<5 {
-            guard let s = try await probe(asset: asset, duration: duration, bitrate: 0, constantQuality: q,
-                                          progress: { progress(.probing($0)) }) else { break }
-            let ok = s >= target
-            attempts.append(String(format: "probe CQ %.2f %.3f%@", q, s, ok ? "" : " ✗"))
-            if ok { lowestPass = q; hi = q } else { lo = q; bestFail = max(bestFail, s) }
+            guard let m = try await probeMeasured(asset: asset, duration: duration, bitrate: 0, constantQuality: q,
+                                                  progress: { progress(.probing($0)) }) else { break }
+            let s = m.score
+            let belowFloor = m.bitrate < minBitrate
+            let ok = s >= target && !belowFloor
+            attempts.append(String(format: "probe CQ %.2f %.3f ≈%d Mbit/s%@", q, s, m.bitrate / 1_000_000,
+                                   belowFloor ? " ✗ floor" : (ok ? "" : " ✗")))
+            if ok, let higher = lowestPassMeasure, Self.isFlat(higher: higher, lower: m) {
+                attempts.append("flat: score blind, staying at CQ \(String(format: "%.2f", lowestPass ?? q))")
+                break
+            }
+            if belowFloor { floorHit = true }
+            if ok { lowestPass = q; lowestPassMeasure = m; hi = q } else { lo = q; if !belowFloor { bestFail = max(bestFail, s) } }
             if hi - lo < 0.04 { break }
             q = lowestPass == nil && hi >= 0.95 ? min(q + 0.15, 0.95) : (lo + hi) / 2
             if lowestPass == nil && q <= lo { break }
         }
         guard let found = lowestPass else {
+            // only the floor stopped it: the normal bitrate search (which starts at the floor) takes over
+            if floorHit { attempts.append("CQ hit the floor, using bitrate search"); return nil }
             if bestFail > 0 { throw AppError.qualityTooLow(bestFail) }
             return nil
         }
@@ -165,6 +178,7 @@ final class VideoCompressor {
             case .tooLow(let score): lastScore = score
             }
         }
+        if lastScore < 0 { attempts.append("CQ below the floor, using bitrate search"); return nil }
         throw AppError.qualityTooLow(lastScore)
     }
 
@@ -180,11 +194,11 @@ final class VideoCompressor {
     private func searchBitrate(asset: AVAsset, duration: CMTime, source: Double, quality: CompressionQuality,
                                progress: @escaping (Event) -> Void) async throws -> Search? {
         let target = quality.minSSIM + 0.003
-        let floor = Int(source * quality.searchFloor)
-        let ceiling = Int(source * quality.searchCeiling)
+        let floor = max(Int(source * quality.searchFloor), minBitrate)
+        let ceiling = max(Int(source * quality.searchCeiling), floor)
         var passes: [(b: Int, s: Double)] = []
         var fails: [(b: Int, s: Double)] = []
-        var b = Int(source * quality.searchStart)
+        var b = max(Int(source * quality.searchStart), floor)
 
         for _ in 0..<4 {
             guard let s = try await probe(asset: asset, duration: duration, bitrate: b,
@@ -197,6 +211,13 @@ final class VideoCompressor {
             attempts.append(String(format: "probe %.0f%% %.3f%@", Double(b) / source * 100, s, ok ? "" : " ✗"))
             if ok { passes.append((b, s)) } else { fails.append((b, s)) }
 
+            // flat-curve brake: a much cheaper piece that scores the same → the score is blind here
+            if ok, let higher = passes.filter({ $0.b > b }).min(by: { $0.b < $1.b }),
+               Self.isFlat(higher: (higher.b, higher.s), lower: (b, s)) {
+                passes.removeAll { $0.b == b }
+                attempts.append("flat: score blind, staying at \(higher.b / 1_000_000) Mbit/s")
+                break
+            }
             let lowestPass = passes.min { $0.b < $1.b }
             let highestFail = fails.filter { f in lowestPass.map { f.b < $0.b } ?? true }.max { $0.b < $1.b }
             var next: Int
@@ -267,6 +288,11 @@ final class VideoCompressor {
 
         let seconds = (try? await asset.load(.duration).seconds) ?? 0
         let realBitrate = seconds > 0 ? Int(Double(encoded.bytes) * 8 / seconds) : bitrate
+        if constantQuality != nil && realBitrate < minBitrate {
+            try? FileManager.default.removeItem(at: encoded.url)
+            attempts.append("full \(label) ≈\(realBitrate / 1_000_000) Mbit/s below floor \(minBitrate / 1_000_000)")
+            return .tooLow(-1)   // -1 = below the floor, not a quality fail
+        }
         return .done(.compressed(Result(url: encoded.url, inputBytes: originalBytes, outputBytes: encoded.bytes,
                                         droppedAudioTracks: encoded.droppedAudio, rung: rung,
                                         bitrate: constantQuality == nil ? bitrate : realBitrate,
@@ -291,14 +317,42 @@ final class VideoCompressor {
     /// Encodes 3 s from the middle (video only) and returns its similarity, or nil if it couldn't be measured.
     private func probe(asset: AVAsset, duration: CMTime, bitrate: Int, constantQuality: Double? = nil,
                        progress: @escaping (Double) -> Void) async throws -> Double? {
+        try await probeMeasured(asset: asset, duration: duration, bitrate: bitrate, constantQuality: constantQuality,
+                                progress: progress)?.score
+    }
+
+    /// Probe piece: score plus the bitrate the piece really came out at.
+    private func probeMeasured(asset: AVAsset, duration: CMTime, bitrate: Int, constantQuality: Double? = nil,
+                               progress: @escaping (Double) -> Void) async throws -> (score: Double, bitrate: Int)? {
         let start = CMTime(seconds: max(0, duration.seconds / 2 - Self.probeSeconds / 2), preferredTimescale: 600)
         let range = CMTimeRange(start: start, duration: CMTime(seconds: Self.probeSeconds, preferredTimescale: 600))
         let piece = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality,
                                      timeRange: range, includeAudio: false, progress: progress)
         defer { try? FileManager.default.removeItem(at: piece.url) }
-        return await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: piece.url),
-                                             originalOffset: start)
+        guard let score = await QualityCheck.similarity(original: asset, compressed: AVURLAsset(url: piece.url),
+                                                        originalOffset: start) else { return nil }
+        return (score, Int(Double(piece.bytes) * 8 / Self.probeSeconds))
     }
+
+    // MARK: safety nets (v0.10)
+    // Found on a real iPhone 7 video: 124 MB → 6 MB at ~2 Mbit/s 4K, SSIM still 0.97, but blocks in smoke at 1:1.
+    // SSIM goes blind on dark, smooth, noisy footage. Two nets that don't depend on SSIM:
+
+    /// 1. Minimum bitrate for the picture size: 0.03 bits per pixel per frame up to 30 fps,
+    ///    half that for frames above 30 (≈ 7.5 Mbit/s 4K30, ≈ 11 Mbit/s 4K60, ≈ 1.9 Mbit/s 1080p30).
+    static func minimumBitrate(width: Double, height: Double, fps: Double) -> Int {
+        let px = abs(width * height)
+        let f = fps > 0 ? fps : 30
+        return Int(px * min(f, 30) * 0.03 + px * max(f - 30, 0) * 0.015)
+    }
+
+    /// 2. Flat-curve brake: if a much smaller piece scores about the same, the score has stopped measuring
+    ///    what we see. Don't go lower than the bigger of the two.
+    static func isFlat(higher: (bitrate: Int, score: Double), lower: (bitrate: Int, score: Double)) -> Bool {
+        Double(lower.bitrate) <= Double(higher.bitrate) * 0.65 && higher.score - lower.score < 0.004
+    }
+
+    private var minBitrate = 0
 
     struct Encoded {
         let url: URL

@@ -66,6 +66,8 @@ struct ShrunkRecord: Codable, Identifiable, Equatable {
     var originalDeleted: Bool = false
     /// Audio tracks the copy doesn't have (iPhone spatial audio). Stereo is always kept.
     var droppedAudio: Int? = nil
+    /// Quality score of the copy (SSIM), for the detail card.
+    var score: Double? = nil
 
     var savedBytes: Int64 { inputBytes - outputBytes }
     var savedPercent: Int { inputBytes > 0 ? 100 - Int(outputBytes * 100 / inputBytes) : 0 }
@@ -198,8 +200,8 @@ enum Format {
 
     /// "~4 min left", "~45 s left"
     static func eta(_ seconds: TimeInterval) -> String {
-        let s = max(Int(seconds.rounded()), 1)
-        if s < 60 { return String(localized: "~\(s) s left") }
+        var s = max(Int(seconds.rounded()), 1)
+        if s < 60 { s = max(5, (s + 4) / 5 * 5); return String(localized: "~\(s) s left") }   // 5 s steps: calm
         let m = Int((Double(s) / 60).rounded())
         return m < 60 ? String(localized: "~\(m) min left") : String(localized: "~\(m / 60) h \(m % 60) min left")
     }

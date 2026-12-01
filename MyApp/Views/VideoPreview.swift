@@ -66,11 +66,12 @@ final class PreviewLoader: ObservableObject {
 
 struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
+    var gravity: AVLayerVideoGravity = .resizeAspectFill
 
     func makeUIView(context: Context) -> PlayerUIView {
         let v = PlayerUIView()
         v.playerLayer.player = player
-        v.playerLayer.videoGravity = .resizeAspectFill
+        v.playerLayer.videoGravity = gravity
         return v
     }
 

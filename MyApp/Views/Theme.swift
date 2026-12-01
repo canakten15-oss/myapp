@@ -193,12 +193,12 @@ struct ShrinkBar: View {
                 .fill(theme.color)
             HStack {
                 Text(Format.bytes(after))
-                    .font(.slashNumber(22))
+                    .font(.slashNumber(min(height * 0.5, 40)))
                     .foregroundStyle(.white)
                     .padding(.leading, 14)
                 Spacer()
                 Text(verbatim: "−" + Format.bytes(max(before - after, 0)))
-                    .font(.slashNumber(22))
+                    .font(.slashNumber(min(height * 0.5, 40)))
                     .foregroundStyle(Palette.secondary)
                     .padding(.trailing, 14)
             }

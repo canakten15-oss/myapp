@@ -35,6 +35,20 @@ final class LibraryViewModel: ObservableObject {
     @Published private(set) var batchStarted = Date()
     @Published private(set) var lastBatchSaved: Int64 = 0
 
+    // v0.10 UI
+    /// The videos of the running (or last) batch, in order, for the queue strip.
+    @Published private(set) var batchIDs: [String] = []
+    /// Sizes of finished videos in this batch: id → (before, after).
+    @Published private(set) var batchSizes: [String: (Int64, Int64)] = [:]
+    struct Finished: Equatable { let id: String; let before: Int64; let after: Int64 }
+    /// Set when a video is done: drives the "size reveal" moment on the working screen.
+    @Published private(set) var lastFinished: Finished?
+    /// Seconds left, smoothed, never jumps up (nil = still estimating).
+    @Published private(set) var etaSeconds: Double?
+    struct Celebration: Identifiable { let id = UUID(); let freed: Int64 }
+    /// Set after deleting originals frees ≥ 1 GB.
+    @Published var celebration: Celebration?
+
     // MARK: photos (experimental, Settings → Photos; only counts)
     @Published private(set) var photoStats: PhotoStats?
     @Published private(set) var photoScanProgress: Double?
@@ -152,6 +166,7 @@ final class LibraryViewModel: ObservableObject {
 
     func scan() async {
         guard !isScanning, !isRunning else { return }
+        if items.isEmpty { loadCachedScan() }
         isScanning = true
         refreshRecords()
         let minBytes = Int64(minSizeMB) * 1_048_576
@@ -170,6 +185,29 @@ final class LibraryViewModel: ObservableObject {
         let present = Set(items.map(\.id))
         resumableIDs = resumableIDs.filter { present.contains($0) }
         isScanning = false
+        saveScanCache()
+    }
+
+    /// Last scan, shown instantly on launch while the real scan runs quietly.
+    private struct ScanCache: Codable { let total: Int64; let count: Int; let ids: [String]; let sizes: [Int64]; let local: [Bool] }
+
+    private func saveScanCache() {
+        let c = ScanCache(total: allVideosBytes, count: allVideosCount, ids: items.map(\.id),
+                          sizes: items.map(\.fileSize), local: items.map(\.isLocal))
+        if let data = try? JSONEncoder().encode(c) { defaults.set(data, forKey: "scanCache") }
+    }
+
+    private func loadCachedScan() {
+        guard let data = defaults.data(forKey: "scanCache"),
+              let c = try? JSONDecoder().decode(ScanCache.self, from: data), !c.ids.isEmpty else { return }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: c.ids, options: nil)
+        var byID: [String: PHAsset] = [:]
+        assets.enumerateObjects { a, _, _ in byID[a.localIdentifier] = a }
+        items = c.ids.indices.compactMap { i in
+            byID[c.ids[i]].map { VideoItem(asset: $0, fileSize: c.sizes[i], isLocal: c.local[i]) }
+        }
+        allVideosBytes = c.total
+        allVideosCount = c.count
     }
 
     func toggle(_ item: VideoItem) {
@@ -238,6 +276,10 @@ final class LibraryViewModel: ObservableObject {
         lastBatchSaved = 0
         batchExpectedSaved = estimatedSavings
         batchTotal = queue.count
+        batchIDs = queue.map(\.id)
+        batchSizes = [:]
+        lastFinished = nil
+        etaSeconds = nil
         batchDone = 0
         batchStarted = Date()
         progressHistory = []
@@ -272,7 +314,10 @@ final class LibraryViewModel: ObservableObject {
                 defaults.set(left, forKey: "batchQueue")
             }
             switch outcome {
-            case .done(let s): doneIDs.append(item.id); saved += s
+            case .done(let s):
+                doneIDs.append(item.id); saved += s
+                batchSizes[item.id] = (item.fileSize, item.fileSize - s)
+                lastFinished = Finished(id: item.id, before: item.fileSize, after: item.fileSize - s)
             case .skipped: rejectedCount += 1
             case .failed: failedCount += 1
             default: break
@@ -339,12 +384,17 @@ final class LibraryViewModel: ObservableObject {
             }
 
             compressor.useConstantQuality = UserDefaults.standard.bool(forKey: "constantQuality")
+            let probeCount = Box(0), lastProbeP = Box(0.0)
             let outcome = try await compressor.compress(asset: avAsset, originalBytes: item.fileSize, quality: q) { [weak self] event in
                 Task { @MainActor in
                     guard let self else { return }
                     switch event {
                     case .probing(let p):
-                        self.setProgress(id, .testing, 0.05 + 0.05 * p)
+                        // several 3 s test pieces: spread them over the Test step instead of restarting
+                        if p < lastProbeP.value { probeCount.value += 1 }
+                        lastProbeP.value = p
+                        let n = Double(min(probeCount.value, 4))
+                        self.setProgress(id, .testing, 0.02 + 0.08 * min((n + p) / 5, 1))
                     case .encoding(let rung, let p):
                         if rung == 0 {
                             self.setProgress(id, .compressing, 0.10 + 0.75 * p)
@@ -378,7 +428,7 @@ final class LibraryViewModel: ObservableObject {
                 markProcessed(id)
                 let record = ShrunkRecord(originalID: id, copyID: newID, inputBytes: result.inputBytes,
                                           outputBytes: result.outputBytes, level: q.label, date: Date(),
-                                          droppedAudio: result.droppedAudioTracks)
+                                          droppedAudio: result.droppedAudioTracks, score: result.similarity)
                 shrunk.insert(record, at: 0)
                 save(shrunk, key: "shrunkRecords")
                 let saved = result.inputBytes - result.outputBytes
@@ -492,11 +542,14 @@ final class LibraryViewModel: ObservableObject {
         let target = (1 - p) / rate
         if var shown = displayedETA {
             shown -= 1                                // count down in real time…
-            shown += (target - shown) * 0.15          // …and drift gently toward the measured value
+            // …drift toward the measured value: down freely, up only very slowly (never a jump up)
+            let step = (target - shown) * 0.15
+            shown += step > 0 ? min(step, 0.6) : step
             displayedETA = max(shown, 1)
         } else {
             displayedETA = target
         }
+        etaSeconds = displayedETA
         etaText = Format.eta(displayedETA!)
         BackgroundRunner.shared.update(
             progress: p,
@@ -509,10 +562,13 @@ final class LibraryViewModel: ObservableObject {
     func deleteOriginals(_ ids: [String]? = nil) async {
         let targets = ids ?? pendingDeleteIDs
         guard !targets.isEmpty else { return }
+        let freedBefore = freedBytes
         do {
             try await PhotoLibraryService.deleteAssets(withIdentifiers: targets)
             refreshRecords()
             batchResult = nil
+            let freedNow = freedBytes - freedBefore
+            if freedNow >= 1_000_000_000 { celebration = Celebration(freed: freedNow) }
             let key = "reviewAsked-" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             if freedBytes > 0 && !defaults.bool(forKey: key) {
                 defaults.set(true, forKey: key)

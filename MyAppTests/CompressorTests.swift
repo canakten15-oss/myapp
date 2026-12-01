@@ -142,6 +142,23 @@ final class CompressorTests: XCTestCase {
         }
     }
 
+    /// Safety nets from the red-flare video (124 MB → 6 MB at 2 Mbit/s 4K, blocks, SSIM still 0.97).
+    func testSafetyNets() {
+        let k4_30 = VideoCompressor.minimumBitrate(width: 3840, height: 2160, fps: 30)
+        let k4_60 = VideoCompressor.minimumBitrate(width: 3840, height: 2160, fps: 60)
+        let hd30 = VideoCompressor.minimumBitrate(width: 1920, height: 1080, fps: 30)
+        XCTAssert((7_000_000...8_000_000).contains(k4_30), "\(k4_30)")
+        XCTAssert((10_500_000...12_000_000).contains(k4_60), "\(k4_60)")
+        XCTAssert((1_700_000...2_100_000).contains(hd30), "\(hd30)")
+        XCTAssertGreaterThan(k4_30, 2_000_000, "the red-flare copy (2 Mbit/s 4K30) must be below the floor")
+        // red-flare CQ probes: 0.45 → 0.977, 0.33 → 0.974 at much lower bitrate: flat
+        XCTAssertTrue(VideoCompressor.isFlat(higher: (9_000_000, 0.977), lower: (4_000_000, 0.974)))
+        // normal: 0.45 → 0.972, 0.33 → 0.948: steep, not flat
+        XCTAssertFalse(VideoCompressor.isFlat(higher: (9_000_000, 0.972), lower: (5_000_000, 0.948)))
+        // small step down: not judged
+        XCTAssertFalse(VideoCompressor.isFlat(higher: (9_000_000, 0.977), lower: (8_000_000, 0.976)))
+    }
+
     func testQualityCheckScores() async throws {
         let src = AVURLAsset(url: try fixture("sdr_1080p"))
         let same = try await XCTUnwrapAsync(await QualityCheck.similarity(original: src, compressed: src))
