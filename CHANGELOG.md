@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 - 2026-12-01
+Design pass (spec: docs/UI_SPEC.md) plus quality safety nets.
+- Safety nets: minimum bitrate for the picture size (≈ 7.5 Mbit/s 4K30, 11 Mbit/s 4K60) and a flat-curve brake (a much smaller piece that scores the same means the score is blind: don't go lower). Found with an iPhone 7 video that went to 2 Mbit/s with visible blocks while SSIM still said 0.97. A "worst spots + colour" check was measured on real pairs and dropped: it scored a good copy worse than the bad one
+- Odometer numbers everywhere (digits roll), smooth counting
+- Working screen: card sharp where the slash has passed, dimmed ahead, slow zoom, glowing slash line; live size badge; steps Test · Slash · Check · Save; total line with time ("~4 min", never jumps up, "done around 17:42"); queue strip with −XX %; size reveal with haptic ticks when a video is done; Stop asks first
+- Main screen: instant start from the last scan; hero number + iPhone storage bar; slim resume banner; segmented tabs; pinch for 2/3/4 columns; sort menu; tiles with size + ⓘ; slash corner as the check mark; bottom panel collapsed until something is selected; skeleton tiles while scanning
+- Result: full screen, number rolls up, cut bar, Delete fixed at the bottom; share card with the bar and thumbnails; celebration with live storage bar when ≥ 1 GB is freed
+- Compare: slash split (drag the diagonal, both play in sync, pinch zooms both), hold for the original, Split / Copy / Original
+- Onboarding: three live demos; after access a full-screen "Slash could free …" moment
+- Settings: dark and grouped (Look, Videos, Lab, Test report, About); Shrunk tab opens a detail card
+
 ## 0.9.5 - 2026-12-01
 - Experimental, behind Settings → Photos: convert screenshots (PNG) and JPEG photos to HEIC. Choose 50 / 200 / 1000 / all (biggest first). Each copy is checked at full size: average and worst spots of brightness plus colour; screenshots need more (text must stay sharp). Tries quality 0.70/0.80/0.90 for screenshots, 0.60/0.70/0.80 for photos and keeps the first that passes and is clearly smaller. Date, place, camera data, orientation, favourite, albums and the HDR gain map are kept. Edited, Portrait and Live Photos are skipped. Compare at full size with zoom, then delete originals (iOS asks). One line per batch in the test report
 

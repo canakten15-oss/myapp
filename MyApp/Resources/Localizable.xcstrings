@@ -1031,6 +1031,22 @@
         }
       }
     },
+    "Biggest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größte zuerst"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en büyük"
+          }
+        }
+      }
+    },
     "By year": {
       "localizations": {
         "de": {
@@ -1091,6 +1107,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küçültülemez · %lld"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol"
           }
         }
       }
@@ -1269,6 +1301,22 @@
         }
       }
     },
+    "Constant quality not supported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konstante Qualität nicht unterstützt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabit kalite desteklenmiyor"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "de": {
@@ -1413,6 +1461,22 @@
         }
       }
     },
+    "Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarih"
+          }
+        }
+      }
+    },
     "Delete %lld originals": {
       "localizations": {
         "en": {
@@ -1455,6 +1519,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld orijinali sil"
+          }
+        }
+      }
+    },
+    "Delete original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original löschen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orijinali sil"
           }
         }
       }
@@ -1535,6 +1615,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud'dan indiriliyor"
+          }
+        }
+      }
+    },
+    "Drag the slash to compare. Hold anywhere for the original. Pinch to zoom.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieh den Schnitt zum Vergleichen. Halte irgendwo gedrückt für das Original. Aufziehen zum Zoomen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karşılaştırmak için kesiği sürükle. Orijinal için herhangi bir yere basılı tut. Yakınlaştırmak için iki parmakla aç."
           }
         }
       }
@@ -1699,6 +1795,22 @@
         }
       }
     },
+    "Finished videos are kept. The current one is thrown away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertige Videos bleiben. Das aktuelle wird verworfen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biten videolar korunur. Şu anki atılır."
+          }
+        }
+      }
+    },
     "Finishing file": {
       "localizations": {
         "de": {
@@ -1743,6 +1855,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ücretsiz · abonelik yok · hiçbir şey iPhone'dan çıkmaz"
+          }
+        }
+      }
+    },
+    "Freed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigegeben"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boşaltıldı"
           }
         }
       }
@@ -1939,6 +2067,22 @@
         }
       }
     },
+    "Keep going": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitermachen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam et"
+          }
+        }
+      }
+    },
     "Keep the app open. The screen stays on while this runs.": {
       "localizations": {
         "de": {
@@ -1955,6 +2099,22 @@
         }
       }
     },
+    "Lab": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labor"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laboratuvar"
+          }
+        }
+      }
+    },
     "Later": {
       "localizations": {
         "de": {
@@ -1967,6 +2127,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sonra"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süre"
+          }
+        }
+      }
+    },
+    "Let's go": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht’s"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadi başlayalım"
           }
         }
       }
@@ -1999,6 +2191,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canlı Fotoğraflar: %lld kısa video · %@ (dokunulmaz)"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussehen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
           }
         }
       }
@@ -2067,6 +2275,22 @@
         }
       }
     },
+    "Newest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste zuerst"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en yeni"
+          }
+        }
+      }
+    },
     "Next": {
       "localizations": {
         "de": {
@@ -2079,6 +2303,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "İleri"
+          }
+        }
+      }
+    },
+    "Nice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stark"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süper"
           }
         }
       }
@@ -2259,6 +2499,54 @@
         }
       }
     },
+    "Oldest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älteste zuerst"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en eski"
+          }
+        }
+      }
+    },
+    "On this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem iPhone"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da"
+          }
+        }
+      }
+    },
+    "Only in iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in iCloud"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca iCloud'da"
+          }
+        }
+      }
+    },
     "Only list videos over %lld MB": {
       "localizations": {
         "de": {
@@ -2351,6 +2639,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PNG / ekran görüntüleri"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duraklat"
           }
         }
       }
@@ -2483,6 +2787,22 @@
         }
       }
     },
+    "Play": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat"
+          }
+        }
+      }
+    },
     "Play something while you wait": {
       "localizations": {
         "de": {
@@ -2547,6 +2867,22 @@
         }
       }
     },
+    "Quality score": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualitätswert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalite puanı"
+          }
+        }
+      }
+    },
     "Quick test on a short piece": {
       "localizations": {
         "de": {
@@ -2559,6 +2895,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kısa bir parçada hızlı test"
+          }
+        }
+      }
+    },
+    "Resolution": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auflösung"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çözünürlük"
           }
         }
       }
@@ -2579,6 +2931,22 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
     "Saved %@": {
       "localizations": {
         "de": {
@@ -2591,6 +2959,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ tasarruf"
+          }
+        }
+      }
+    },
+    "Saves about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spart etwa"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaklaşık tasarruf"
           }
         }
       }
@@ -2867,6 +3251,22 @@
         }
       }
     },
+    "Slash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slash"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kes"
+          }
+        }
+      }
+    },
     "Slash %lld photos": {
       "localizations": {
         "en": {
@@ -3055,6 +3455,38 @@
         }
       }
     },
+    "Slashable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slashbar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçültülebilir"
+          }
+        }
+      }
+    },
+    "Slashed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geslasht"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçültüldü"
+          }
+        }
+      }
+    },
     "Smallest files. No visible difference on the phone.": {
       "localizations": {
         "de": {
@@ -3067,6 +3499,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "En küçük dosyalar. Telefonda görünür bir fark yok."
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortieren"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala"
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses"
           }
         }
       }
@@ -3087,6 +3551,38 @@
         }
       }
     },
+    "Split": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geteilt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölünmüş"
+          }
+        }
+      }
+    },
+    "Split position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position der Teilung"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bölme konumu"
+          }
+        }
+      }
+    },
     "Stereo sound · spatial audio removed": {
       "localizations": {
         "de": {
@@ -3103,6 +3599,22 @@
         }
       }
     },
+    "Stereo · spatial audio removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stereo · 3D-Audio entfernt"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stereo · uzamsal ses kaldırıldı"
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "de": {
@@ -3115,6 +3627,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durdur"
+          }
+        }
+      }
+    },
+    "Stop?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdurulsun mu?"
+          }
+        }
+      }
+    },
+    "Stored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konum"
           }
         }
       }
@@ -3167,6 +3711,22 @@
         }
       }
     },
+    "Tap videos to select": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe Videos an, um sie auszuwählen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçmek için videolara dokun"
+          }
+        }
+      }
+    },
     "Test": {
       "localizations": {
         "de": {
@@ -3179,6 +3739,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Test"
+          }
+        }
+      }
+    },
+    "Test features. Turn them off and everything about them disappears again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testfunktionen. Schalte sie aus, und alles dazu verschwindet wieder."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test özellikleri. Kapatırsan onlarla ilgili her şey yeniden kaybolur."
           }
         }
       }
@@ -3327,6 +3903,22 @@
         }
       }
     },
+    "Type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tür"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "de": {
@@ -3371,6 +3963,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video %lld / %lld · %@"
+          }
+        }
+      }
+    },
+    "Videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videolar"
+          }
+        }
+      }
+    },
+    "Videos %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videolar %@"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
           }
         }
       }
@@ -3471,6 +4111,54 @@
         }
       }
     },
+    "deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gelöscht"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "silindi"
+          }
+        }
+      }
+    },
+    "done around %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fertig gegen %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yaklaşık %@ gibi biter"
+          }
+        }
+      }
+    },
+    "freed so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bisher freigegeben"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "şu ana kadar boşaltıldı"
+          }
+        }
+      }
+    },
     "iOS asks you to confirm. Deleted photos stay in “Recently Deleted” for 30 days.": {
       "localizations": {
         "de": {
@@ -3499,6 +4187,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS onay ister. Silinen videolar 30 gün boyunca “Son Silinenler”de kalır."
+          }
+        }
+      }
+    },
+    "iPhone storage: %@ free now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone-Speicher: jetzt %@ frei"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone depolaması: şimdi %@ boş"
           }
         }
       }
@@ -3549,6 +4253,52 @@
         }
       }
     },
+    "in %lld videos on this iPhone and in iCloud, without visible loss.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld video on this iPhone and in iCloud, without visible loss."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld videos on this iPhone and in iCloud, without visible loss."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld Video auf diesem iPhone und in iCloud, ohne sichtbaren Verlust."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld Videos auf diesem iPhone und in iCloud, ohne sichtbaren Verlust."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bu iPhone'da ve iCloud'daki %lld videoda, görünür kayıp olmadan."
+          }
+        }
+      }
+    },
     "of %@ in %lld videos": {
       "localizations": {
         "en": {
@@ -3591,6 +4341,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "toplam %@ · %lld video"
+          }
+        }
+      }
+    },
+    "slashed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gespart"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kazanıldı"
+          }
+        }
+      }
+    },
+    "still in library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch in der Mediathek"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hâlâ arşivde"
           }
         }
       }
