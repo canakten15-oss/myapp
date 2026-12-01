@@ -111,8 +111,10 @@ enum PhotoCompressor {
         let (ya, ua, va) = planes(pa, w, h)
         let (yb, ub, vb) = planes(pb, w, h)
         let lumaBlocks = blockSSIM(ya, yb, w, h, block: 8)
-        let chromaU = blockSSIM(ua, ub, w, h, block: 16)
-        let chromaV = blockSSIM(va, vb, w, h, block: 16)
+        // colour at half resolution: that's how HEIC, JPEG and video store it (4:2:0), and what the eye resolves
+        let (hw, hh) = (w / 2, h / 2)
+        let chromaU = blockSSIM(half(ua, w, h), half(ub, w, h), hw, hh, block: 8)
+        let chromaV = blockSSIM(half(va, w, h), half(vb, w, h), hw, hh, block: 8)
         guard !lumaBlocks.isEmpty else { return nil }
         let sorted = lumaBlocks.sorted()
         let worst = Double(sorted[sorted.count / 100])
@@ -148,6 +150,21 @@ enum PhotoCompressor {
             }
         }
         return (y, u, v)
+    }
+
+    /// 2×2 average.
+    private static func half(_ p: [Float], _ w: Int, _ h: Int) -> [Float] {
+        let hw = w / 2, hh = h / 2
+        var out = [Float](repeating: 0, count: hw * hh)
+        p.withUnsafeBufferPointer { s in
+            for y in 0..<hh {
+                for x in 0..<hw {
+                    let i = (y * 2) * w + x * 2
+                    out[y * hw + x] = (s[i] + s[i + 1] + s[i + w] + s[i + w + 1]) * 0.25
+                }
+            }
+        }
+        return out
     }
 
     /// SSIM per non-overlapping block.

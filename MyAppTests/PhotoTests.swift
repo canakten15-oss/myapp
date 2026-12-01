@@ -80,7 +80,9 @@ final class PhotoTests: XCTestCase {
         let image = try XCTUnwrap(screenshot().cgImage)
         // copy: half size and back up = blurred text
         let w = image.width, h = image.height
-        let small = UIGraphicsImageRenderer(size: CGSize(width: w / 3, height: h / 3)).image { _ in
+        let one = UIGraphicsImageRendererFormat()
+        one.scale = 1
+        let small = UIGraphicsImageRenderer(size: CGSize(width: w / 3, height: h / 3), format: one).image { _ in
             UIImage(cgImage: image).draw(in: CGRect(x: 0, y: 0, width: w / 3, height: h / 3))
         }
         let format = UIGraphicsImageRendererFormat()
