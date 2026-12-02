@@ -5,6 +5,7 @@
 - JPEG photos: "Only photos over 1 MB" (on by default): most of the space, a fraction of the time
 - Lab: A/B test: every video in both encoder modes, the smaller passing copy is kept, both in the report
 - Lab: keep spatial audio (on): the iPhone's spatial audio track is copied unchanged; if the writer refuses it, the video is redone without it and the report says so
+- Fix: the app crashed when opening Compare (v0.10.1 started both videos with a host-clock call that can throw). Both now start with plain play in the same moment, the drift correction keeps them together
 - docs/APP_STORE_PLAN.md: the plan from developer account to launch
 
 ## 0.10.1 - 2026-12-02

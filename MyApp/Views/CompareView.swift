@@ -242,9 +242,10 @@ final class ComparePlayers: ObservableObject {
         group.notify(queue: .main) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let host = CMTimeAdd(CMClockGetTime(CMClockGetHostTimeClock()), CMTime(seconds: 0.12, preferredTimescale: 600))
-                c.setRate(1, time: t, atHostTime: host)
-                self.original?.setRate(1, time: t, atHostTime: host)
+                // v0.10.1 used setRate(_:time:atHostTime:), which can raise an exception (crash) when an item
+                // isn't fully ready. Plain play() on both in the same tick is safe; the drift nudging does the rest.
+                c.play()
+                self.original?.play()
                 self.playing = true
                 self.syncing = false
             }
