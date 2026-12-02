@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("constantQuality") private var constantQuality = false
     @AppStorage("photosEnabled") private var photosEnabled = false
+    @AppStorage("abTest") private var abTest = false
+    @AppStorage("keepSpatialAudio") private var keepSpatialAudio = true
     @EnvironmentObject private var model: LibraryViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
@@ -43,6 +45,24 @@ struct SettingsView: View {
                                 }
                             }
                             .accessibilityIdentifier("constantQualityToggle")
+                            Divider().overlay(Palette.stroke)
+                            Toggle(isOn: $abTest) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("A/B test (slower)").font(.subheadline.weight(.semibold))
+                                    Text("Every video is compressed in both modes (average bitrate and constant quality). The smaller copy that passes the check is kept; both results go into the test report.")
+                                        .font(.caption).foregroundStyle(Palette.secondary)
+                                }
+                            }
+                            .accessibilityIdentifier("abTestToggle")
+                            Divider().overlay(Palette.stroke)
+                            Toggle(isOn: $keepSpatialAudio) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Keep spatial audio (test)").font(.subheadline.weight(.semibold))
+                                    Text("Copies the iPhone's spatial audio track unchanged instead of removing it. If that fails, the video is redone without it, as before.")
+                                        .font(.caption).foregroundStyle(Palette.secondary)
+                                }
+                            }
+                            .accessibilityIdentifier("spatialAudioToggle")
                         }
                         .tint(theme.color)
                     }

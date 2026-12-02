@@ -45,7 +45,10 @@ final class PhotoViewModel: ObservableObject {
     private let storeURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("photo-records.json")
 
-    init() { load() }
+    init() {
+        load()
+        loadResumable()   // a batch that was interrupted (app closed / killed)
+    }
 
     var pendingDelete: [Record] { records.filter { !$0.originalDeleted } }
     var pendingSavedBytes: Int64 { pendingDelete.reduce(0) { $0 + $1.inputBytes - $1.outputBytes } }
@@ -66,69 +69,160 @@ final class PhotoViewModel: ObservableObject {
 
     // MARK: run
 
-    func start(kind: PhotoKind, limit: Int?) {
+    /// Videos-style resume: what's left of an interrupted batch (survives closing the app).
+    @Published private(set) var resumable: (kind: PhotoKind, ids: [String])?
+    @Published private(set) var pauseText: String?
+
+    func start(kind: PhotoKind, limit: Int?, minBytes: Int64 = 0) {
         guard batch == nil || batch?.finished == true else { return }
-        let list = Array((candidates[kind] ?? []).prefix(limit ?? .max))
-        guard !list.isEmpty else { return }
-        batch = Batch(kind: kind, total: list.count)
-        UIApplication.shared.isIdleTimerDisabled = true
-        AdService.shared.batchStarted()
-        runTask = Task { await run(list, kind: kind) }
+        let list = Array((candidates[kind] ?? []).filter { $0.bytes >= minBytes }.prefix(limit ?? .max))
+        run(list, kind: kind)
     }
 
-    func stop() { runTask?.cancel() }
+    func resume() {
+        guard let r = resumable else { return }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: r.ids, options: nil)
+        var list: [PhotoLibraryService.PhotoCandidate] = []
+        assets.enumerateObjects { a, _, _ in
+            let bytes = ((PHAssetResource.assetResources(for: a).first?.value(forKey: "fileSize") as? NSNumber)?.int64Value) ?? 0
+            list.append(.init(asset: a, bytes: bytes, kind: r.kind))
+        }
+        run(list.sorted { $0.bytes > $1.bytes }, kind: r.kind)
+    }
 
-    private func run(_ list: [PhotoLibraryService.PhotoCandidate], kind: PhotoKind) async {
+    func dismissResume() {
+        UserDefaults.standard.removeObject(forKey: "photoQueue")
+        resumable = nil
+    }
+
+    func stop() { userStopped = true; runTask?.cancel() }
+    private var userStopped = false
+
+    private func run(_ list: [PhotoLibraryService.PhotoCandidate], kind: PhotoKind) {
+        guard !list.isEmpty else { return }
+        batch = Batch(kind: kind, total: list.count)
+        userStopped = false
+        resumable = nil
+        saveQueue(kind, list.map(\.id))
+        UIApplication.shared.isIdleTimerDisabled = true
+        AdService.shared.batchStarted()
+        SafetyMonitor.start()
+        runTask = Task { await work(list, kind: kind) }
+    }
+
+    /// 3 photos at a time: while one is converted, the next ones download (iCloud) and save.
+    private func work(_ list: [PhotoLibraryService.PhotoCandidate], kind: PhotoKind) async {
         var qualities: [Double: Int] = [:]
         var worstMean = 1.0
-        for item in list {
-            if Task.isCancelled { break }
-            batch?.current = item.asset
-            do {
-                let data = try await PhotoLibraryService.loadPhotoData(item.asset)
-                let outcome = await Task.detached(priority: .userInitiated) {
-                    PhotoCompressor.convert(data, kind: kind)
-                }.value
-                switch outcome {
-                case .converted(let heic, let q, let score):
-                    let copyID = try await PhotoLibraryService.savePhoto(heic, basedOn: item.asset)
-                    let record = Record(originalID: item.id, copyID: copyID, inputBytes: Int64(data.count),
-                                        outputBytes: Int64(heic.count), kind: kind, quality: q)
-                    records.insert(record, at: 0)
-                    batch?.converted += 1
-                    batch?.savedBytes += record.inputBytes - record.outputBytes
-                    batch?.inputBytes += record.inputBytes
-                    batch?.newIDs.append(item.id)
-                    qualities[q, default: 0] += 1
-                    worstMean = min(worstMean, score.mean)
-                case .rejected:
-                    rejectedIDs.insert(item.id)
-                    batch?.rejected += 1
+        var next = 0
+        await withTaskGroup(of: (String, Outcome).self) { group in
+            func addNext() -> Bool {
+                // safety net: a photo that already has a copy is never converted again
+                while next < list.count, records.contains(where: { $0.originalID == list[next].id }) {
+                    next += 1
+                    batch?.done += 1
                 }
-            } catch {
-                batch?.failed += 1
+                guard next < list.count, !Task.isCancelled else { return false }
+                let item = list[next]
+                next += 1
+                group.addTask { await (item.id, Self.convertOne(item, kind: kind)) }
+                return true
             }
-            batch?.done += 1
-            if (batch?.done ?? 0) % 25 == 0 { save() }
+            for _ in 0..<3 { _ = addNext() }
+            while let (id, outcome) = await group.next() {
+                switch outcome {
+                case .converted(let record, let q, let mean):
+                    if !records.contains(where: { $0.originalID == id }) {
+                        records.insert(record, at: 0)
+                        batch?.converted += 1
+                        batch?.savedBytes += record.inputBytes - record.outputBytes
+                        batch?.inputBytes += record.inputBytes
+                        batch?.newIDs.append(id)
+                        qualities[q, default: 0] += 1
+                        worstMean = min(worstMean, mean)
+                    }
+                case .rejected:
+                    rejectedIDs.insert(id)
+                    batch?.rejected += 1
+                case .failed:
+                    batch?.failed += 1   // not marked: tried again next time
+                case .skipped:
+                    break
+                }
+                batch?.done += 1
+                batch?.current = list.first { $0.id == id }?.asset
+                removeFromQueue(id)
+                if (batch?.done ?? 0) % 25 == 0 { save() }
+                // pause when hot / battery low, like videos
+                await SafetyMonitor.waitUntilSafe { [weak self] reason in self?.pauseText = reason?.label }
+                pauseText = nil
+                if Task.isCancelled { group.cancelAll(); break }
+                _ = addNext()
+            }
         }
         save()
+        let stoppedByIOS = Task.isCancelled && !userStopped
+        if !stoppedByIOS { UserDefaults.standard.removeObject(forKey: "photoQueue") }
+        loadResumable()
         batch?.finished = true
         batch?.current = nil
         UIApplication.shared.isIdleTimerDisabled = false
         AdService.shared.batchEnded()
         if let b = batch, b.converted > 0 { BackgroundRunner.shared.playFinished() }
 
-        // one line for the test report
         if let b = batch {
             let qs = qualities.sorted { $0.key < $1.key }.map { String(format: "q%.2f×%d", $0.key, $0.value) }.joined(separator: " ")
             let line = "Photos \(kind.label): \(b.converted) of \(b.done) converted · "
                 + "\(Format.bytes(b.inputBytes)) → \(Format.bytes(b.inputBytes - b.savedBytes))"
                 + (b.inputBytes > 0 ? " (−\(Int(Double(b.savedBytes) / Double(b.inputBytes) * 100))%)" : "")
                 + " · \(qs) · lowest score \(String(format: "%.3f", worstMean))"
-                + " · kept \(b.rejected), failed \(b.failed) · \(Int(Date().timeIntervalSince(b.started))) s"
+                + " · kept \(b.rejected), failed \(b.failed) · \(Int(Date().timeIntervalSince(b.started))) s · 3 at once"
             NotificationCenter.default.post(name: .slashReportLine, object: line)
         }
         await loadCandidates()
+    }
+
+    private enum Outcome: Sendable {
+        case converted(Record, Double, Double)
+        case rejected
+        case failed
+        case skipped
+    }
+
+    private nonisolated static func convertOne(_ item: PhotoLibraryService.PhotoCandidate, kind: PhotoKind) async -> Outcome {
+        do {
+            let data = try await PhotoLibraryService.loadPhotoData(item.asset)
+            switch PhotoCompressor.convert(data, kind: kind) {
+            case .converted(let heic, let q, let score):
+                let copyID = try await PhotoLibraryService.savePhoto(heic, basedOn: item.asset)
+                let record = Record(originalID: item.id, copyID: copyID, inputBytes: Int64(data.count),
+                                    outputBytes: Int64(heic.count), kind: kind, quality: q)
+                return .converted(record, q, score.mean)
+            case .rejected:
+                return .rejected
+            }
+        } catch {
+            return .failed
+        }
+    }
+
+    // queue, so an interrupted batch can continue
+    private func saveQueue(_ kind: PhotoKind, _ ids: [String]) {
+        UserDefaults.standard.set(["kind": kind.rawValue, "ids": ids], forKey: "photoQueue")
+    }
+    private func removeFromQueue(_ id: String) {
+        guard var q = UserDefaults.standard.dictionary(forKey: "photoQueue"), var ids = q["ids"] as? [String] else { return }
+        ids.removeAll { $0 == id }
+        q["ids"] = ids
+        UserDefaults.standard.set(q, forKey: "photoQueue")
+    }
+    private func loadResumable() {
+        guard let q = UserDefaults.standard.dictionary(forKey: "photoQueue"),
+              let raw = q["kind"] as? String, let kind = PhotoKind(rawValue: raw),
+              let ids = q["ids"] as? [String], !ids.isEmpty else { resumable = nil; return }
+        let done = Set(records.map(\.originalID)).union(rejectedIDs)
+        let left = ids.filter { !done.contains($0) }
+        resumable = left.isEmpty ? nil : (kind, left)
     }
 
     // MARK: delete

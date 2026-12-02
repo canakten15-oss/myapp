@@ -129,6 +129,11 @@ final class VideoCompressor {
         throw AppError.qualityTooLow(lastScore)
     }
 
+    /// Lab: copy spatial audio (APAC) untouched instead of dropping it. If the writer fails with it,
+    /// the encode is redone once without it (see fullAttempt).
+    var keepSpecialAudio = false
+    private(set) var lastKeptSpecialAudio = 0
+
     /// Experimental: search a constant-quality value instead of an average bitrate.
     var useConstantQuality = false
 
@@ -248,9 +253,21 @@ final class VideoCompressor {
                              progress: @escaping (Event) -> Void) async throws -> Attempt {
         let index = encodedRungs
         let label = constantQuality.map { String(format: "CQ %.2f", $0) } ?? "@ \(bitrate / 1_000_000) Mbit/s"
-        let encoded = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality, progress: {
-            progress(.encoding(rung: index, $0))
-        })
+        var encoded: Encoded
+        do {
+            encoded = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality, progress: {
+                progress(.encoding(rung: index, $0))
+            })
+            if keepSpecialAudio && lastKeptSpecialAudio > 0 { attempts.append("spatial audio kept") }
+        } catch where keepSpecialAudio && lastKeptSpecialAudio > 0 {
+            // the writer didn't take spatial audio: same encode again, without it
+            attempts.append("spatial audio failed (\(error.localizedDescription)), dropped")
+            keepSpecialAudio = false
+            defer { keepSpecialAudio = true }
+            encoded = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality, progress: {
+                progress(.encoding(rung: index, $0))
+            })
+        }
         encodedRungs += 1
         progress(.finishing)
 
@@ -472,14 +489,18 @@ final class VideoCompressor {
         // ---- audio: pass through AAC / ALAC / PCM untouched
         var audioPairs: [(AVAssetReaderTrackOutput, AVAssetWriterInput)] = []
         var dropped = 0
+        var keptSpecial = 0
         for track in audioTracks {
             let descriptions = try await track.load(.formatDescriptions)
             guard let description = descriptions.first else { dropped += 1; continue }
             let subtype = CMFormatDescriptionGetMediaSubType(description)
-            guard [kAudioFormatMPEG4AAC, kAudioFormatAppleLossless, kAudioFormatLinearPCM].contains(subtype) else {
+            let standard = [kAudioFormatMPEG4AAC, kAudioFormatAppleLossless, kAudioFormatLinearPCM].contains(subtype)
+            // Lab: try to copy other audio (iPhone spatial audio, APAC) untouched too; falls back if the writer refuses
+            guard standard || keepSpecialAudio else {
                 dropped += 1
                 continue
             }
+            if !standard { keptSpecial += 1 }
             let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
             let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: description)
             input.expectsMediaDataInRealTime = false
@@ -489,8 +510,10 @@ final class VideoCompressor {
                 audioPairs.append((output, input))
             } else {
                 dropped += 1
+                if !standard { keptSpecial -= 1 }
             }
         }
+        lastKeptSpecialAudio = keptSpecial
 
         // ---- run
         guard reader.startReading() else {

@@ -364,11 +364,13 @@ final class LibraryViewModel: ObservableObject {
         let started = Date()
         let q = quality
         let retryStart = Box<Double?>(nil)   // where the bar was when a second pass began
+        let abNotes = Box<[String]>([])       // A/B test (Lab): both modes, for the report
 
         func log(_ result: String) {
             let a = item.asset
             let res = max(a.pixelWidth, a.pixelHeight) >= 3800 ? "4K" : "\(min(a.pixelWidth, a.pixelHeight))p"
-            let attempts = compressor.attempts.isEmpty ? "" : " · [" + compressor.attempts.joined(separator: ", ") + "]"
+            let all = abNotes.value.isEmpty ? compressor.attempts : abNotes.value
+            let attempts = all.isEmpty ? "" : " · [" + all.joined(separator: ", ") + "]"
             let info = compressor.sourceInfo.isEmpty ? "" : " · " + compressor.sourceInfo
             appendReport("\(res) · \(Format.duration(a.duration))\(info) · \(q.label) · \(result)\(attempts) · \(Int(Date().timeIntervalSince(started))) s")
         }
@@ -391,8 +393,9 @@ final class LibraryViewModel: ObservableObject {
             }
 
             compressor.useConstantQuality = UserDefaults.standard.bool(forKey: "constantQuality")
+            compressor.keepSpecialAudio = UserDefaults.standard.object(forKey: "keepSpatialAudio") as? Bool ?? true
             let probeCount = Box(0), lastProbeP = Box(0.0)
-            let outcome = try await compressor.compress(asset: avAsset, originalBytes: item.fileSize, quality: q) { [weak self] event in
+            var outcome = try await compressor.compress(asset: avAsset, originalBytes: item.fileSize, quality: q) { [weak self] event in
                 Task { @MainActor in
                     guard let self else { return }
                     switch event {
@@ -417,6 +420,33 @@ final class LibraryViewModel: ObservableObject {
                         self.setProgress(id, .checking, 0.92)
                     }
                 }
+            }
+
+            // ---- Lab: A/B test. Run the other encoder mode on the same video, keep the smaller passing copy.
+            if UserDefaults.standard.bool(forKey: "abTest"), case .compressed(let first) = outcome {
+                let firstMode = compressor.useConstantQuality ? "CQ" : "bitrate"
+                let firstAttempts = compressor.attempts
+                compressor.useConstantQuality.toggle()
+                let otherMode = compressor.useConstantQuality ? "CQ" : "bitrate"
+                var note = ""
+                do {
+                    let second = try await compressor.compress(asset: avAsset, originalBytes: item.fileSize, quality: q) { _ in }
+                    if case .compressed(let other) = second {
+                        let otherWins = other.outputBytes < first.outputBytes
+                        note = String(format: "A/B %@ %@ %.3f vs %@ %@ %.3f → kept %@", firstMode, Format.bytes(first.outputBytes),
+                                      first.similarity, otherMode, Format.bytes(other.outputBytes), other.similarity,
+                                      otherWins ? otherMode : firstMode)
+                        if otherWins { try? FileManager.default.removeItem(at: first.url); outcome = second }
+                        else { try? FileManager.default.removeItem(at: other.url) }
+                    } else {
+                        note = "A/B \(otherMode): not smaller → kept \(firstMode)"
+                    }
+                } catch {
+                    note = "A/B \(otherMode): \(error.localizedDescription) → kept \(firstMode)"
+                }
+                abNotes.value = [note] + firstAttempts.map { "\(firstMode): \($0)" }
+                    + compressor.attempts.map { "\(otherMode): \($0)" }
+                compressor.useConstantQuality.toggle()
             }
 
             switch outcome {

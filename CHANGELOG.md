@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2 - 2026-12-02
+- Photos: 3 at a time (downloads from iCloud and saving overlap with converting). Batches can be continued after an interruption ("N photos left · Continue"), pause when hot or the battery is low. Safety net: a photo that already has a copy is never converted again
+- JPEG photos: "Only photos over 1 MB" (on by default): most of the space, a fraction of the time
+- Lab: A/B test: every video in both encoder modes, the smaller passing copy is kept, both in the report
+- Lab: keep spatial audio (on): the iPhone's spatial audio track is copied unchanged; if the writer refuses it, the video is redone without it and the report says so
+- docs/APP_STORE_PLAN.md: the plan from developer account to launch
+
 ## 0.10.1 - 2026-12-02
 - Compare (video): holding for the original no longer starts when you touch the slash handle; the handle drag always wins. Both videos start on the same clock tick; small drift is corrected by nudging the original's speed instead of seeking (no more jumps); scrubbing pauses both and restarts them together
 - Compare (video + photo): a zoomed picture no longer covers the buttons below, so you can switch Copy/Original while zoomed at the same spot. Photos: hold anywhere for the original too

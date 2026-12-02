@@ -11,6 +11,21 @@ struct PhotoActions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let r = photos.resumable, photos.batch == nil {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.clockwise.circle.fill").foregroundStyle(theme.text)
+                    Text("\(r.ids.count) photos left from your last run").font(.caption.weight(.semibold))
+                    Spacer()
+                    Button("Continue") { photos.resume(); sheetKind = r.kind }
+                        .font(.caption.weight(.bold)).foregroundStyle(theme.text)
+                    Button { photos.dismissResume() } label: {
+                        Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.secondary)
+                    }
+                    .accessibilityLabel("Not now")
+                }
+                .padding(.horizontal, 12).frame(height: 40)
+                .background(Palette.surface2, in: Capsule())
+            }
             if photos.isLoadingCandidates && photos.candidates.isEmpty {
                 HStack(spacing: 8) { ProgressView(); Text("Finding photos to shrink…").font(.caption) }
             }
@@ -70,8 +85,11 @@ struct PhotoBatchSheet: View {
     @Environment(\.dismiss) private var dismiss
     let kind: PhotoKind
     @State private var limit: Int? = 50
+    /// JPEGs: most of the space is in the big ones; the many small (WhatsApp) ones save little and take long.
+    @State private var onlyBig = true
+    private var minBytes: Int64 { kind == .jpeg && onlyBig ? 1_000_000 : 0 }
 
-    private var list: [PhotoLibraryService.PhotoCandidate] { photos.candidates[kind] ?? [] }
+    private var list: [PhotoLibraryService.PhotoCandidate] { (photos.candidates[kind] ?? []).filter { $0.bytes >= minBytes } }
     private var chosen: ArraySlice<PhotoLibraryService.PhotoCandidate> { list.prefix(limit ?? .max) }
     private var chosenBytes: Int64 { chosen.reduce(0) { $0 + $1.bytes } }
 
@@ -113,11 +131,21 @@ struct PhotoBatchSheet: View {
                 Text("All").tag(Int?.none)
             }
             .pickerStyle(.segmented)
+            if kind == .jpeg {
+                Toggle(isOn: $onlyBig) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Only photos over 1 MB").font(.subheadline.weight(.semibold))
+                        Text("Small JPEGs (WhatsApp and the like) are already compressed: little to gain, a lot of time.")
+                            .font(.caption).foregroundStyle(Palette.secondary)
+                    }
+                }
+                .tint(theme.color)
+            }
             ShrinkBar(before: chosenBytes, after: chosenBytes - Int64(Double(chosenBytes) * kind.estimatedSavings))
             Text("\(chosen.count) biggest first · estimate, the check decides")
                 .font(.caption).foregroundStyle(Palette.secondary)
             Spacer()
-            Button { photos.start(kind: kind, limit: limit) } label: { Text("Slash \(chosen.count) photos") }
+            Button { photos.start(kind: kind, limit: limit, minBytes: minBytes) } label: { Text("Slash \(chosen.count) photos") }
                 .buttonStyle(SlashButtonStyle())
                 .disabled(chosen.isEmpty)
                 .accessibilityIdentifier("photoStart")
@@ -166,6 +194,11 @@ private struct PhotoWorkingContent: View {
                     Text(eta).foregroundStyle(Palette.secondary)
                 }
                 .font(.footnote.monospacedDigit())
+                if let pause = photos.pauseText {
+                    Label(pause, systemImage: "pause.circle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.orange)
+                }
                 if batch.savedBytes > 0 {
                     Text("\(Format.bytes(batch.savedBytes)) slashed so far")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)

@@ -407,6 +407,52 @@
         }
       }
     },
+    "%lld photos left from your last run": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo left from your last run"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos left from your last run"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto vom letzten Durchlauf übrig"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos vom letzten Durchlauf übrig"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son çalıştırmadan %lld fotoğraf kaldı"
+          }
+        }
+      }
+    },
     "%lld photos · %@": {
       "localizations": {
         "de": {
@@ -773,6 +819,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ile %%%lld benzer"
+          }
+        }
+      }
+    },
+    "A/B test (slower)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A/B-Test (langsamer)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A/B testi (daha yavaş)"
           }
         }
       }
@@ -1349,6 +1411,22 @@
         }
       }
     },
+    "Copies the iPhone's spatial audio track unchanged instead of removing it. If that fails, the video is redone without it, as before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernimmt die 3D-Audiospur des iPhones unverändert, statt sie zu entfernen. Klappt das nicht, wird das Video wie bisher ohne sie neu erstellt."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'un uzamsal ses izini kaldırmak yerine değiştirmeden kopyalar. Bu başarısız olursa video eskisi gibi onsuz yeniden yapılır."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "de": {
@@ -1763,6 +1841,22 @@
         }
       }
     },
+    "Every video is compressed in both modes (average bitrate and constant quality). The smaller copy that passes the check is kept; both results go into the test report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Video wird in beiden Modi komprimiert (durchschnittliche Bitrate und konstante Qualität). Die kleinere Kopie, die die Prüfung besteht, wird behalten; beide Ergebnisse kommen in den Testbericht."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her video iki modda da sıkıştırılır (ortalama bit hızı ve sabit kalite). Kontrolü geçen daha küçük kopya saklanır; iki sonuç da test raporuna yazılır."
+          }
+        }
+      }
+    },
     "Every video is compressed on this iPhone. Nothing is uploaded, there is no account, and HDR, date, place and albums are kept.": {
       "localizations": {
         "de": {
@@ -2095,6 +2189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Devam et"
+          }
+        }
+      }
+    },
+    "Keep spatial audio (test)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Audio behalten (Test)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzamsal sesi koru (test)"
           }
         }
       }
@@ -2575,6 +2685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca %lld MB üzeri videoları listele"
+          }
+        }
+      }
+    },
+    "Only photos over 1 MB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Fotos über 1 MB"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca 1 MB üzeri fotoğraflar"
           }
         }
       }
@@ -3515,6 +3641,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küçültüldü"
+          }
+        }
+      }
+    },
+    "Small JPEGs (WhatsApp and the like) are already compressed: little to gain, a lot of time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine JPEGs (WhatsApp und Co.) sind schon komprimiert: wenig zu gewinnen, viel Zeit."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük JPEG’ler (WhatsApp vb.) zaten sıkıştırılmış: kazanç az, süre çok."
           }
         }
       }
