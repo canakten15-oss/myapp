@@ -111,17 +111,16 @@ final class PhotoViewModel: ObservableObject {
     }
 
     /// 3 photos at a time: while one is converted, the next ones download (iCloud) and save.
-    private func work(_ list: [PhotoLibraryService.PhotoCandidate], kind: PhotoKind) async {
+    private func work(_ all: [PhotoLibraryService.PhotoCandidate], kind: PhotoKind) async {
+        // safety net: a photo that already has a copy is never converted again
+        let done = Set(records.map(\.originalID))
+        let list = all.filter { !done.contains($0.id) }
+        batch?.done += all.count - list.count
         var qualities: [Double: Int] = [:]
         var worstMean = 1.0
         var next = 0
         await withTaskGroup(of: (String, Outcome).self) { group in
             func addNext() -> Bool {
-                // safety net: a photo that already has a copy is never converted again
-                while next < list.count, records.contains(where: { $0.originalID == list[next].id }) {
-                    next += 1
-                    batch?.done += 1
-                }
                 guard next < list.count, !Task.isCancelled else { return false }
                 let item = list[next]
                 next += 1
