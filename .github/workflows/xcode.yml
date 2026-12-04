@@ -1,0 +1,30 @@
+name: Xcode project branch
+
+# Publishes the source plus a generated MyApp.xcodeproj to the "xcode" branch,
+# so a Mac without XcodeGen can just download the ZIP and open the project.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  xcodeproj:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Push to xcode branch
+        run: |
+          rm -rf .git
+          sed -i '' '/xcodeproj/d;/xcworkspace/d' .gitignore
+          git init -q -b xcode
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Source + MyApp.xcodeproj for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" xcode
