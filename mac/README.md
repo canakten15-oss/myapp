@@ -1,4 +1,6 @@
-# MyApp Mac script v1.0
+# Mac script v1.0 (separate from the Slash app)
+
+> Older companion tool, not updated with the app. It still uses the old name **MyApp** for its albums, tag and progress folder on purpose: renaming them would make it lose track of videos it already did. Renaming it is a separate task.
 
 Shrinks the videos in your iCloud Photos library from a Mac, for free.
 
