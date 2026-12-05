@@ -23,7 +23,7 @@ enum SafetyMonitor {
 
     /// How many photos may be converted at once. Warm ("fair") → one at a time, so the phone
     /// cools while it keeps working instead of running into the hard pause.
-    static var photoParallel: Int {
+    nonisolated static var photoParallel: Int {
         ProcessInfo.processInfo.thermalState == .nominal ? 3 : 1
     }
 
