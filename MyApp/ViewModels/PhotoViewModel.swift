@@ -119,16 +119,26 @@ final class PhotoViewModel: ObservableObject {
         var qualities: [Double: Int] = [:]
         var worstMean = 1.0
         var next = 0
+        var running = 0
+        var maxParallel = 1
         await withTaskGroup(of: (String, Outcome).self) { group in
             func addNext() -> Bool {
                 guard next < list.count, !Task.isCancelled else { return false }
                 let item = list[next]
                 next += 1
                 group.addTask { await (item.id, Self.convertOne(item, kind: kind)) }
+                running += 1
                 return true
             }
-            for _ in 0..<3 { _ = addNext() }
+            // fill up to what the phone's temperature allows (3 when cool, 1 when warm)
+            func fill() {
+                let allowed = SafetyMonitor.photoParallel
+                maxParallel = max(maxParallel, allowed)
+                while running < allowed, addNext() {}
+            }
+            fill()
             while let (id, outcome) = await group.next() {
+                running -= 1
                 switch outcome {
                 case .converted(let record, let q, let mean):
                     if !records.contains(where: { $0.originalID == id }) {
@@ -156,7 +166,8 @@ final class PhotoViewModel: ObservableObject {
                 await SafetyMonitor.waitUntilSafe { [weak self] reason in self?.pauseText = reason?.label }
                 pauseText = nil
                 if Task.isCancelled { group.cancelAll(); break }
-                _ = addNext()
+                await SafetyMonitor.coolDownIfWarm()
+                fill()
             }
         }
         save()
@@ -175,7 +186,7 @@ final class PhotoViewModel: ObservableObject {
                 + "\(Format.bytes(b.inputBytes)) → \(Format.bytes(b.inputBytes - b.savedBytes))"
                 + (b.inputBytes > 0 ? " (−\(Int(Double(b.savedBytes) / Double(b.inputBytes) * 100))%)" : "")
                 + " · \(qs) · lowest score \(String(format: "%.3f", worstMean))"
-                + " · kept \(b.rejected), failed \(b.failed) · \(Int(Date().timeIntervalSince(b.started))) s · 3 at once"
+                + " · kept \(b.rejected), failed \(b.failed) · \(Int(Date().timeIntervalSince(b.started))) s · up to \(maxParallel) at once"
             NotificationCenter.default.post(name: .slashReportLine, object: line)
         }
         await loadCandidates()

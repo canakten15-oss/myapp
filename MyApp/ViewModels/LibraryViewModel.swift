@@ -303,6 +303,7 @@ final class LibraryViewModel: ObservableObject {
             if Task.isCancelled { break }
             await SafetyMonitor.waitUntilSafe { [weak self] reason in self?.pauseText = reason?.label }
             if Task.isCancelled { break }
+            await SafetyMonitor.coolDownIfWarm()
             var outcome = await process(item)
             // Interrupted because the app went to the background: wait until it's back, then redo this video.
             var tries = 0

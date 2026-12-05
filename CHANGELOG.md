@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3 - 2026-12-05
+- Heat: photos run 3 at a time only while the iPhone is cool, 1 at a time once it gets warm, with a short break between items, so the hard "too warm" pause is reached less often
+- Test report: every pause is logged with its length and reason ("Paused 2 min 40 s (too warm)")
+
 ## 0.10.2 - 2026-12-02
 - Photos: 3 at a time (downloads from iCloud and saving overlap with converting). Batches can be continued after an interruption ("N photos left · Continue"), pause when hot or the battery is low. Safety net: a photo that already has a copy is never converted again
 - JPEG photos: "Only photos over 1 MB" (on by default): most of the space, a fraction of the time

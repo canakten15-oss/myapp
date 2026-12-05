@@ -21,6 +21,19 @@ enum SafetyMonitor {
         UIDevice.current.isBatteryMonitoringEnabled = true
     }
 
+    /// How many photos may be converted at once. Warm ("fair") → one at a time, so the phone
+    /// cools while it keeps working instead of running into the hard pause.
+    static var photoParallel: Int {
+        ProcessInfo.processInfo.thermalState == .nominal ? 3 : 1
+    }
+
+    /// Short breather between items while the phone is warm.
+    static func coolDownIfWarm() async {
+        if ProcessInfo.processInfo.thermalState == .fair {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+    }
+
     /// nil = safe to work.
     static var pauseReason: PauseReason? {
         let thermal = ProcessInfo.processInfo.thermalState
@@ -37,6 +50,7 @@ enum SafetyMonitor {
     /// Waits until it is safe to continue. `onPause` reports the reason (or nil when it continues).
     static func waitUntilSafe(onPause: (PauseReason?) -> Void) async {
         guard var reason = pauseReason else { return }
+        let started = Date()
         onPause(reason)
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
@@ -44,5 +58,10 @@ enum SafetyMonitor {
             if r != reason { reason = r; onPause(r) }
         }
         onPause(nil)
+        // test report: how long it waited and why
+        let seconds = Int(Date().timeIntervalSince(started))
+        let why = reason == .hot ? "too warm" : "battery low"
+        NotificationCenter.default.post(name: .slashReportLine,
+                                        object: "Paused \(seconds / 60) min \(seconds % 60) s (\(why))")
     }
 }
