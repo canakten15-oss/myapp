@@ -611,6 +611,11 @@ struct VideoTile: View {
                         .font(.slashNumber(compact ? 17 : 26))
                         .foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)
+                    if let badge = item.variant.badge, !compact {
+                        Text(verbatim: badge).font(.caption2.weight(.heavy)).foregroundStyle(.white)
+                            .padding(.horizontal, 5).frame(height: 16)
+                            .background(.white.opacity(0.22), in: Capsule())
+                    }
                     if !item.isLocal {
                         Image(systemName: "icloud").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.85))
                             .accessibilityLabel("Stored in iCloud")
@@ -699,7 +704,7 @@ struct VideoInfo: View {
             }
             row("Length", Format.duration(item.asset.duration))
             row("Resolution", "\(max(item.asset.pixelWidth, item.asset.pixelHeight)) × \(min(item.asset.pixelWidth, item.asset.pixelHeight))")
-            if item.asset.mediaSubtypes.contains(.videoHighFrameRate) { row("Type", "Slo-mo") }
+            if !item.variant.labels.isEmpty { row("Type", item.variant.labels.joined(separator: " · ")) }
             row("Stored", item.isLocal ? String(localized: "On this iPhone") : String(localized: "Only in iCloud"))
         }
         .padding(16)

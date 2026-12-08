@@ -5,6 +5,9 @@ struct SettingsView: View {
     @AppStorage("photosEnabled") private var photosEnabled = false
     @AppStorage("abTest") private var abTest = false
     @AppStorage("keepSpatialAudio") private var keepSpatialAudio = true
+    @AppStorage("variantSlowMo") private var variantSlowMo = true
+    @AppStorage("variantCinematic") private var variantCinematic = true
+    @AppStorage("variantSpatial") private var variantSpatial = true
     @EnvironmentObject private var model: LibraryViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
@@ -20,10 +23,20 @@ struct SettingsView: View {
                         ThemePicker()
                     }
 
-                    section("Videos", footer: "Edited, slo-mo, time-lapse and shared videos are always skipped so nothing gets lost.") {
-                        Stepper(value: $model.minSizeMB, in: 20...2000, step: 20) {
-                            Text("Only list videos over \(model.minSizeMB) MB").font(.subheadline)
+                    section("Videos", footer: "Each kind has its own check: slo-mo must keep every frame, Cinematic its depth, spatial both eyes. If a copy fails, or Photos doesn't show it as the same kind, the original is kept and never offered for deletion. Edited, time-lapse, Log and shared videos are always skipped.") {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Stepper(value: $model.minSizeMB, in: 20...2000, step: 20) {
+                                Text("Only list videos over \(model.minSizeMB) MB").font(.subheadline)
+                            }
+                            Divider().overlay(Palette.stroke)
+                            Toggle("Slo-mo", isOn: $variantSlowMo).font(.subheadline.weight(.semibold))
+                                .accessibilityIdentifier("variantSlowMoToggle")
+                            Toggle("Cinematic", isOn: $variantCinematic).font(.subheadline.weight(.semibold))
+                                .accessibilityIdentifier("variantCinematicToggle")
+                            Toggle("Spatial (3D, iOS 18+)", isOn: $variantSpatial).font(.subheadline.weight(.semibold))
+                                .accessibilityIdentifier("variantSpatialToggle")
                         }
+                        .tint(theme.color)
                     }
 
                     section("Lab", badge: true, footer: "Test features. Turn them off and everything about them disappears again.") {
@@ -31,7 +44,7 @@ struct SettingsView: View {
                             Toggle(isOn: $photosEnabled) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("Photos (experimental)").font(.subheadline.weight(.semibold))
-                                    Text("Counts your photos by type and can convert screenshots (PNG) and JPEG photos to HEIC. Every copy is checked; originals are only deleted after you confirm. Turn it off and everything about photos disappears again.")
+                                    Text("Counts your photos by type and can convert screenshots (PNG), JPEG and ProRAW photos to HEIC, and shrink the video part of Live Photos. Every copy is checked; originals are only deleted after you confirm. Turn it off and everything about photos disappears again.")
                                         .font(.caption).foregroundStyle(Palette.secondary)
                                 }
                             }

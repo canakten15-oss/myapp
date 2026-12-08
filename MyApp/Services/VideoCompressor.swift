@@ -19,6 +19,10 @@ final class VideoCompressor {
         let isHDR: Bool
         /// Set when encoded in constant-quality mode.
         var constantQuality: Double? = nil
+        /// Slo-mo, Cinematic, spatial, ProRes, HDR (v0.11).
+        var variant: VideoVariant = []
+        /// Extra tracks (timed metadata, depth) that could not be carried over.
+        var droppedExtraTracks = 0
     }
 
     enum Outcome {
@@ -67,16 +71,36 @@ final class VideoCompressor {
         progress: @escaping (Event) -> Void
     ) async throws -> Outcome {
         attempts = []
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw AppError.noVideoTrack }
+        guard let track = try await VideoVariants.mainVideoTrack(asset) else { throw AppError.noVideoTrack }
         let (size, fps) = try await track.load(.naturalSize, .nominalFrameRate)
         let dataRate = try await track.load(.estimatedDataRate)
         let duration = try await asset.load(.duration)
         let pixelsPerSecond = abs(size.width * size.height) * Double(fps > 0 ? fps : 30)
-        let source = Double(dataRate)
-        sourceInfo = String(format: "%.0f fps · %.0f Mbit/s", fps, source / 1_000_000)
-        minBitrate = Self.minimumBitrate(width: size.width, height: size.height, fps: Double(fps))
+        let realSource = Double(dataRate)
 
-        if source > 0 && source / pixelsPerSecond < Self.efficientSourceBPP { return .alreadyEfficient }
+        // ---- what kind of video (v0.11): slo-mo, Cinematic, spatial, ProRes. Throws for Log / ProRes RAW.
+        variant = try await VideoVariants.inspect(asset, track: track)
+        if variant.contains(.spatial) {
+            guard #available(iOS 18.0, *) else { throw VideoVariants.Unsupported.spatialNeedsNewerIOS }
+            guard VideoVariants.spatialEnabled else { throw VideoVariants.Unsupported.variantOff("Spatial video") }
+        }
+        if variant.contains(.cinematic) && !VideoVariants.cinematicEnabled {
+            throw VideoVariants.Unsupported.variantOff("Cinematic")
+        }
+        if variant.contains(.slowMo) && !VideoVariants.slowMoEnabled {
+            throw VideoVariants.Unsupported.variantOff("Slo-mo")
+        }
+        // ratios are taken from what HEVC needs, not from a ProRes source
+        let source = VideoVariants.referenceBitrate(source: realSource, width: size.width, height: size.height,
+                                                    fps: Double(fps), variant: variant)
+        sourceInfo = String(format: "%.0f fps · %.0f Mbit/s", fps, realSource / 1_000_000)
+            + (source < realSource ? String(format: " (aims from %.0f)", source / 1_000_000) : "")
+            + (variant.labels.isEmpty ? "" : " · " + variant.labels.joined(separator: "+"))
+        minBitrate = Self.minimumBitrate(width: size.width, height: size.height, fps: Double(fps))
+        // two eyes = roughly 1.5× the data of one (MV-HEVC codes the second view as a difference)
+        if variant.contains(.spatial) { minBitrate = minBitrate * 3 / 2 }
+
+        if realSource > 0 && realSource / pixelsPerSecond < Self.efficientSourceBPP { return .alreadyEfficient }
         encodedRungs = 0
 
         // ---- aim at the target: search the lowest bitrate that reaches the threshold on 3-second pieces
@@ -189,6 +213,8 @@ final class VideoCompressor {
 
     private var encodedRungs = 0
     private var lastFullScore = 0.0
+    /// Kind of the video in the current compress() call.
+    private(set) var variant: VideoVariant = []
 
     private enum Attempt { case done(Outcome), tooLow(Double) }
     private enum Search { case bitrate(Int), none(Double) }
@@ -259,14 +285,19 @@ final class VideoCompressor {
                 progress(.encoding(rung: index, $0))
             })
             if keepSpecialAudio && lastKeptSpecialAudio > 0 { attempts.append("spatial audio kept") }
-        } catch where keepSpecialAudio && lastKeptSpecialAudio > 0 {
-            // the writer didn't take spatial audio: same encode again, without it
-            attempts.append("spatial audio failed (\(error.localizedDescription)), dropped")
+            if lastExtraTracks > 0 { attempts.append("\(lastExtraTracks) extra track(s) kept") }
+        } catch where (keepSpecialAudio && lastKeptSpecialAudio > 0) || (keepExtraTracks && lastExtraTracks > 0) {
+            // the writer didn't take spatial audio or an extra track: same encode again, without them
+            let extras = keepExtraTracks ? lastExtraTracks : 0
+            attempts.append("writer failed with spatial audio / extra tracks (\(error.localizedDescription)), redone without")
+            let (audio, extra) = (keepSpecialAudio, keepExtraTracks)
             keepSpecialAudio = false
-            defer { keepSpecialAudio = true }
+            keepExtraTracks = false
+            defer { keepSpecialAudio = audio; keepExtraTracks = extra }
             encoded = try await encode(asset: asset, bitrate: bitrate, constantQuality: constantQuality, progress: {
                 progress(.encoding(rung: index, $0))
             })
+            encoded.droppedExtras += extras
         }
         encodedRungs += 1
         progress(.finishing)
@@ -298,6 +329,14 @@ final class VideoCompressor {
                 throw AppError.framesLost(lost)
             }
         }
+        // ---- slo-mo keeps its frame rate, spatial keeps both eyes, Cinematic keeps its depth (v0.11)
+        if let reason = await VideoVariants.checkCopy(original: asset, copy: AVURLAsset(url: encoded.url), variant: variant) {
+            try? FileManager.default.removeItem(at: encoded.url)
+            attempts.append("variant check: \(reason)")
+            throw AppError.verifyFailed(String(localized: "Original kept: \(reason)"))
+        }
+        if encoded.droppedExtras > 0 { attempts.append("\(encoded.droppedExtras) extra track(s) not carried over") }
+
         // ---- Dolby Vision level, for the report (a level below the frame rate can make players stutter)
         let dvIn = await Self.dolbyVision(asset)
         let dvOut = await Self.dolbyVision(AVURLAsset(url: encoded.url))
@@ -314,12 +353,13 @@ final class VideoCompressor {
                                         droppedAudioTracks: encoded.droppedAudio, rung: rung,
                                         bitrate: constantQuality == nil ? bitrate : realBitrate,
                                         similarity: score ?? 1, isHDR: encoded.isHDR,
-                                        constantQuality: constantQuality)))
+                                        constantQuality: constantQuality, variant: variant,
+                                        droppedExtraTracks: encoded.droppedExtras)))
     }
 
     /// "p8 L9" from the Dolby Vision configuration record, or nil if not Dolby Vision.
     static func dolbyVision(_ asset: AVAsset) async -> String? {
-        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+        guard let track = try? await VideoVariants.mainVideoTrack(asset),
               let fd = try? await track.load(.formatDescriptions).first,
               let atoms = CMFormatDescriptionGetExtension(
                 fd, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) as? [String: Any]
@@ -378,6 +418,8 @@ final class VideoCompressor {
         let isHDR: Bool
         /// Video frames handed to the encoder.
         let framesIn: Int
+        /// Timed metadata / depth tracks the writer did not take.
+        var droppedExtras = 0
     }
 
     /// One HEVC encode at a fixed average bitrate (internal so tests can make deliberately bad copies).
@@ -391,7 +433,7 @@ final class VideoCompressor {
     ) async throws -> Encoded {
 
         // ---- inspect source
-        guard let videoTrack = try await asset.loadTracks(withMediaType: .video).first else {
+        guard let videoTrack = try await VideoVariants.mainVideoTrack(asset) else {
             throw AppError.noVideoTrack
         }
         let (naturalSize, transform) = try await videoTrack.load(.naturalSize, .preferredTransform)
@@ -401,6 +443,8 @@ final class VideoCompressor {
         let audioTracks = includeAudio ? try await asset.loadTracks(withMediaType: .audio) : []
 
         let isHDR = characteristics.contains(.containsHDRVideo)
+        // spatial video: both eyes are read and written as MV-HEVC (iOS 18+, checked in compress())
+        let isSpatial = characteristics.contains(.containsStereoMultiviewVideo)
         let transfer = formats.first.flatMap {
             CMFormatDescriptionGetExtension($0, extensionKey: kCMFormatDescriptionExtension_TransferFunction) as? String
         }
@@ -421,13 +465,20 @@ final class VideoCompressor {
         // ---- reader
         let reader = try AVAssetReader(asset: asset)
         if let timeRange { reader.timeRange = timeRange }
-        let pixelFormat = (isHDR || tenBit)
+        // spatial SDR stays 8-bit: that's what the iPhone records and what MV-HEVC encoders surely take
+        let useTenBit = isHDR || (tenBit && !isSpatial)
+        let pixelFormat = useTenBit
             ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
             : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        let videoOutput = AVAssetReaderTrackOutput(
-            track: videoTrack,
-            outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: pixelFormat]
-        )
+        var readerSettings: [String: Any] = [kCVPixelBufferPixelFormatTypeKey as String: pixelFormat]
+        if isSpatial {
+            // ask the decoder for both views (layer 0 = left / hero, layer 1 = right)
+            readerSettings[AVVideoDecompressionPropertiesKey] = [
+                kVTDecompressionPropertyKey_RequestedMVHEVCVideoLayerIDs: [0, 1] as CFArray,
+            ] as [CFString: Any]
+            readerSettings[kCVPixelBufferIOSurfacePropertiesKey as String] = [String: Any]()
+        }
+        let videoOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: readerSettings)
         videoOutput.alwaysCopiesSampleData = false
         guard reader.canAdd(videoOutput) else { throw AppError.writerFailed("reader rejected video track") }
         reader.add(videoOutput)
@@ -447,8 +498,21 @@ final class VideoCompressor {
             AVVideoMaxKeyFrameIntervalDurationKey: keyframeInterval,
             AVVideoAllowFrameReorderingKey: true,   // B-frames
         ]
-        if isHDR || tenBit {
+        if useTenBit {
             compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel as String
+        }
+        if isSpatial {
+            // MV-HEVC: two layers, two views, left and right eye, plus the camera facts the headset needs
+            compression[kVTCompressionPropertyKey_MVHEVCVideoLayerIDs as String] = [0, 1]
+            compression[kVTCompressionPropertyKey_MVHEVCViewIDs as String] = [0, 1]
+            compression[kVTCompressionPropertyKey_MVHEVCLeftAndRightViewIDs as String] = [0, 1]
+            compression[kVTCompressionPropertyKey_HasLeftStereoEyeView as String] = true
+            compression[kVTCompressionPropertyKey_HasRightStereoEyeView as String] = true
+            if #available(iOS 18.0, *), let fd = formats.first {
+                for (src, dst) in Self.spatialKeys {
+                    if let value = CMFormatDescriptionGetExtension(fd, extensionKey: src) { compression[dst as String] = value }
+                }
+            }
         }
         let colorProperties: [String: Any] = isHDR
             ? [
@@ -485,6 +549,9 @@ final class VideoCompressor {
         videoInput.expectsMediaDataInRealTime = false
         guard writer.canAdd(videoInput) else { throw AppError.writerFailed("writer rejected HEVC settings") }
         writer.add(videoInput)
+        let stereoAdaptor = isSpatial
+            ? AVAssetWriterInputTaggedPixelBufferGroupAdaptor(assetWriterInput: videoInput, sourcePixelBufferAttributes: nil)
+            : nil
 
         // ---- audio: pass through AAC / ALAC / PCM untouched
         var audioPairs: [(AVAssetReaderTrackOutput, AVAssetWriterInput)] = []
@@ -515,6 +582,45 @@ final class VideoCompressor {
         }
         lastKeptSpecialAudio = keptSpecial
 
+        // ---- extra tracks (v0.11): timed metadata (Live Photo still time, slo-mo, camera data) and the
+        // Cinematic depth + focus tracks are copied untouched, with their links to the picture track.
+        var extraPairs: [(AVAssetReaderTrackOutput, AVAssetWriterInput)] = []
+        var droppedExtras = 0
+        lastExtraTracks = 0
+        if includeAudio && keepExtraTracks {
+            var inputByTrack: [CMPersistentTrackID: AVAssetWriterInput] = [videoTrack.trackID: videoInput]
+            var copied: [AVAssetTrack] = []
+            let handled = Set(audioTracks.map(\.trackID)).union([videoTrack.trackID])
+            for track in try await asset.load(.tracks) where !handled.contains(track.trackID) {
+                guard let description = try await track.load(.formatDescriptions).first else { droppedExtras += 1; continue }
+                let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+                output.alwaysCopiesSampleData = false
+                let input = AVAssetWriterInput(mediaType: track.mediaType, outputSettings: nil, sourceFormatHint: description)
+                input.expectsMediaDataInRealTime = false
+                if reader.canAdd(output) && writer.canAdd(input) {
+                    reader.add(output)
+                    writer.add(input)
+                    lastExtraTracks += 1
+                    extraPairs.append((output, input))
+                    inputByTrack[track.trackID] = input
+                    copied.append(track)
+                } else {
+                    droppedExtras += 1
+                }
+            }
+            // links like "this metadata describes that picture" or "this depth belongs to that video"
+            for track in copied {
+                guard let input = inputByTrack[track.trackID] else { continue }
+                for type in (try? await track.load(.availableTrackAssociationTypes)) ?? [] {
+                    for other in (try? await track.loadAssociatedTracks(ofType: type)) ?? [] {
+                        guard let otherInput = inputByTrack[other.trackID],
+                              input.canAddTrackAssociation(withTrackOf: otherInput, type: type.rawValue) else { continue }
+                        input.addTrackAssociation(withTrackOf: otherInput, type: type.rawValue)
+                    }
+                }
+            }
+        }
+
         // ---- run
         guard reader.startReading() else {
             throw AppError.writerFailed(reader.error?.localizedDescription ?? "reader failed to start")
@@ -532,12 +638,25 @@ final class VideoCompressor {
         // Cancelling the Swift task stops the reader, which ends both pumps.
         await withTaskCancellationHandler {
           await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                await Self.pump(output: videoOutput, input: videoInput, queue: videoQueue,
-                                dropSqueezedFirst: 0.7 / max(frameRate, 1)) { time in
-                    framesIn.value += 1
-                    let p = min(max((time.seconds - sessionStart.seconds) / totalSeconds, 0), 1)
-                    DispatchQueue.main.async { progress(p) }
+            let onFrame: (CMTime) -> Void = { time in
+                framesIn.value += 1
+                let p = min(max((time.seconds - sessionStart.seconds) / totalSeconds, 0), 1)
+                DispatchQueue.main.async { progress(p) }
+            }
+            if let stereoAdaptor {
+                group.addTask {
+                    await Self.pumpStereo(output: videoOutput, adaptor: stereoAdaptor, queue: videoQueue, onSample: onFrame)
+                }
+            } else {
+                group.addTask {
+                    await Self.pump(output: videoOutput, input: videoInput, queue: videoQueue,
+                                    dropSqueezedFirst: 0.7 / max(frameRate, 1), onSample: onFrame)
+                }
+            }
+            for (index, pair) in extraPairs.enumerated() {
+                let queue = DispatchQueue(label: "compress.extra.\(index)")
+                group.addTask {
+                    await Self.pump(output: pair.0, input: pair.1, queue: queue, onSample: nil)
                 }
             }
             for (index, pair) in audioPairs.enumerated() {
@@ -576,10 +695,65 @@ final class VideoCompressor {
             try? FileManager.default.removeItem(at: outURL)
             throw AppError.verifyFailed("Length changed - result discarded")
         }
-        return Encoded(url: outURL, bytes: outBytes, droppedAudio: dropped, isHDR: isHDR, framesIn: framesIn.value)
+        return Encoded(url: outURL, bytes: outBytes, droppedAudio: dropped, isHDR: isHDR, framesIn: framesIn.value,
+                       droppedExtras: droppedExtras)
     }
 
     // MARK: helpers
+
+    /// Copy timed metadata and Cinematic depth tracks (v0.11). Off only for tests.
+    var keepExtraTracks = true
+    private(set) var lastExtraTracks = 0
+
+    /// Spatial video facts carried from the source track to the encoder: camera distance,
+    /// disparity adjustment, field of view, hero eye. Without them the headset shows wrong depth.
+    @available(iOS 18.0, *)
+    private static var spatialKeys: [(CFString, CFString)] { [
+        (kCMFormatDescriptionExtension_StereoCameraBaseline, kVTCompressionPropertyKey_StereoCameraBaseline),
+        (kCMFormatDescriptionExtension_HorizontalDisparityAdjustment, kVTCompressionPropertyKey_HorizontalDisparityAdjustment),
+        (kCMFormatDescriptionExtension_HorizontalFieldOfView, kVTCompressionPropertyKey_HorizontalFieldOfView),
+        (kCMFormatDescriptionExtension_HeroEye, kVTCompressionPropertyKey_HeroEye),
+    ] }
+
+    /// Spatial video: each decoded sample carries two tagged pictures (left / right eye). Both go to the
+    /// MV-HEVC encoder together.
+    private static func pumpStereo(
+        output: AVAssetReaderOutput,
+        adaptor: AVAssetWriterInputTaggedPixelBufferGroupAdaptor,
+        queue: DispatchQueue,
+        onSample: @escaping (CMTime) -> Void
+    ) async {
+        let input = adaptor.assetWriterInput
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let finished = Box(false)
+            input.requestMediaDataWhenReady(on: queue) {
+                guard !finished.value else { return }
+                func finish() {
+                    finished.value = true
+                    input.markAsFinished()
+                    continuation.resume()
+                }
+                while input.isReadyForMoreMediaData {
+                    guard let sample = output.copyNextSampleBuffer() else { finish(); return }
+                    guard CMSampleBufferGetNumSamples(sample) > 0, let tagged = sample.taggedBuffers else { continue }
+                    let time = CMSampleBufferGetPresentationTimeStamp(sample)
+                    var left: CVPixelBuffer?, right: CVPixelBuffer?
+                    for t in tagged {
+                        guard case let .pixelBuffer(pb) = t.buffer else { continue }
+                        if t.tags.contains(.stereoView(.leftEye)) { left = pb }
+                        else if t.tags.contains(.stereoView(.rightEye)) { right = pb }
+                    }
+                    guard let left, let right else { finish(); return }   // only one eye: the copy check rejects it
+                    let group = [
+                        CMTaggedBuffer(tags: [.stereoView(.leftEye), .videoLayerID(0)], pixelBuffer: left),
+                        CMTaggedBuffer(tags: [.stereoView(.rightEye), .videoLayerID(1)], pixelBuffer: right),
+                    ]
+                    onSample(time)
+                    if (try? adaptor.appendTaggedBuffers(group, withPresentationTime: time)) != true { finish(); return }
+                }
+            }
+        }
+    }
 
     /// Moves samples from reader output to writer input until done.
     private static func pump(

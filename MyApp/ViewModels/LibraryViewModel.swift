@@ -139,9 +139,11 @@ final class LibraryViewModel: ObservableObject {
     }
 
     /// Originals that have a verified copy and are still in the library.
-    var pendingDeleteIDs: [String] { shrunk.filter { !$0.originalDeleted }.map(\.originalID) }
-    var pendingDeleteBytes: Int64 { shrunk.filter { !$0.originalDeleted }.reduce(0) { $0 + $1.inputBytes } }
-    var pendingSavedBytes: Int64 { shrunk.filter { !$0.originalDeleted }.reduce(0) { $0 + $1.savedBytes } }
+    /// Originals that may go: copy saved and Photos recognised it as the same kind (slo-mo stays slo-mo …).
+    private var deletable: [ShrunkRecord] { shrunk.filter { !$0.originalDeleted && $0.lostFeature == nil } }
+    var pendingDeleteIDs: [String] { deletable.map(\.originalID) }
+    var pendingDeleteBytes: Int64 { deletable.reduce(0) { $0 + $1.inputBytes } }
+    var pendingSavedBytes: Int64 { deletable.reduce(0) { $0 + $1.savedBytes } }
     /// Really freed: only counts once the original is gone.
     var freedBytes: Int64 { shrunk.filter(\.originalDeleted).reduce(0) { $0 + $1.savedBytes } }
 
@@ -211,7 +213,7 @@ final class LibraryViewModel: ObservableObject {
         var byID: [String: PHAsset] = [:]
         assets.enumerateObjects { a, _, _ in byID[a.localIdentifier] = a }
         items = c.ids.indices.compactMap { i in
-            byID[c.ids[i]].map { VideoItem(asset: $0, fileSize: c.sizes[i], isLocal: c.local[i]) }
+            byID[c.ids[i]].map { VideoItem(asset: $0, fileSize: c.sizes[i], isLocal: c.local[i], variant: VideoVariants.fromAsset($0)) }
         }
         allVideosBytes = c.total
         allVideosCount = c.count
@@ -464,9 +466,13 @@ final class LibraryViewModel: ObservableObject {
                 try? FileManager.default.removeItem(at: result.url)
                 markProcessed(newID)
                 markProcessed(id)
+                // v0.11: did Photos take the copy as the same kind? If not, the original is never offered for deletion.
+                let lost = VideoVariants.lostInLibrary(copyID: newID, variant: result.variant)
                 let record = ShrunkRecord(originalID: id, copyID: newID, inputBytes: result.inputBytes,
                                           outputBytes: result.outputBytes, level: q.label, date: Date(),
-                                          droppedAudio: result.droppedAudioTracks, score: result.similarity)
+                                          droppedAudio: result.droppedAudioTracks, score: result.similarity,
+                                          kind: result.variant.labels.isEmpty ? nil : result.variant.labels.joined(separator: " · "),
+                                          lostFeature: lost)
                 shrunk.insert(record, at: 0)
                 save(shrunk, key: "shrunkRecords")
                 let saved = result.inputBytes - result.outputBytes
@@ -476,7 +482,8 @@ final class LibraryViewModel: ObservableObject {
                     + (result.constantQuality.map { String(format: " · CQ %.2f ≈ %d Mbit/s", $0, result.bitrate / 1_000_000) }
                        ?? " · @ \(result.bitrate / 1_000_000) Mbit/s")
                     + String(format: " · SSIM %.3f", result.similarity)
-                    + (result.droppedAudioTracks > 0 ? " · dropped \(result.droppedAudioTracks) audio" : ""))
+                    + (result.droppedAudioTracks > 0 ? " · dropped \(result.droppedAudioTracks) audio" : "")
+                    + (lost.map { " · ⚠︎ \($0), original kept" } ?? ""))
                 let s = ItemStatus.done(savedBytes: saved)
                 update(id, s)
                 return s
@@ -484,6 +491,12 @@ final class LibraryViewModel: ObservableObject {
         } catch is CancellationError {
             update(id, .pending)
             return .pending
+        } catch let reason as VideoVariants.Unsupported {
+            // Log, ProRes RAW, spatial on iOS 17, or a kind switched off: left alone, not an error
+            log("\(Format.bytes(item.fileSize)) skipped: \(reason.localizedDescription)")
+            let s = ItemStatus.skipped(reason.localizedDescription)
+            update(id, s)
+            return s
         } catch AppError.qualityTooLow(let score) {
             // copy discarded, original untouched; remembered so nobody repeats the attempt
             log(String(format: "\(Format.bytes(item.fileSize)) rejected: SSIM %.3f", score))
@@ -598,7 +611,9 @@ final class LibraryViewModel: ObservableObject {
 
     /// Deletes originals that have a verified copy. iOS shows its own confirmation.
     func deleteOriginals(_ ids: [String]? = nil) async {
-        let targets = ids ?? pendingDeleteIDs
+        // never an original whose copy Photos didn't recognise as the same kind (v0.11)
+        let keep = Set(shrunk.filter { $0.lostFeature != nil }.map(\.originalID))
+        let targets = (ids ?? pendingDeleteIDs).filter { !keep.contains($0) }
         guard !targets.isEmpty else { return }
         let freedBefore = freedBytes
         do {

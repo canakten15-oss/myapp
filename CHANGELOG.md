@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0 - 2026-12-08
+Special kinds of video, plus ProRAW and Live Photos in the Photos lab.
+- **Slo-mo** (was always skipped): now offered. Encoded at its full frame rate (120/240 fps); a copy with fewer frames per second is thrown away. After saving, Photos must show the copy as slo-mo, else the original is kept and never offered for deletion. Edited slo-mo (changed slow part) is still skipped
+- **Cinematic** (was compressed and silently lost its depth): the depth track and focus decisions are copied untouched, linked to the picture; the copy must pass Apple's own Cinematic check (Cinematic framework) before it is saved, and Photos must show it as Cinematic afterwards
+- **Spatial video** (was compressed to flat 2D): both eyes are read and encoded as MV-HEVC, with camera baseline, disparity adjustment, field of view and hero eye carried over. A copy without the second eye is thrown away. iOS 18+; on iOS 17 spatial videos are skipped
+- **ProRes**: the target bitrate is now measured from what HEVC needs (0.2 bits/pixel/frame, ≈ 50 Mbit/s 4K30), not from ProRes' own 700 Mbit/s. Before, "25 % of the source" still meant ~175 Mbit/s. Apple Log and ProRes RAW are skipped (kept as they are): tagging Log as normal video would change every colour
+- **HDR / Dolby Vision**: unchanged (10-bit, HLG/PQ, DV level in the report)
+- Extra tracks: timed metadata (camera data, Live Photo still time) is now copied with every video; if the writer refuses it, the video is redone without it, as with spatial audio
+- Picture track: picked by size, not "first video track" (Cinematic files have a second one for depth). Quality and frame checks use the same track
+- Settings → Videos: switches for Slo-mo, Cinematic, Spatial (all on). Tiles show a SLO-MO / CINEMATIC / 3D badge; the detail card shows the kind
+- **Photos lab: ProRAW → HEIC.** The RAW is developed with Core Image's RAW pipeline and checked at full size against that. One at a time (48 MP in memory). Standard range only (no HDR highlights) and no RAW editing afterwards, said before starting
+- **Photos lab: Live Photos.** Only the ~3 s video part is shrunk (Best quality check); the still stays byte-for-byte the same. Saved as a new Live Photo; if Photos doesn't show it as Live, the original is kept
+- Tests: ProRes reference bitrate, ordinary video is no special kind, timed metadata track survives compression
+
 ## 0.10.3 - 2026-12-05
 - Heat: photos run 3 at a time only while the iPhone is cool, 1 at a time once it gets warm, with a short break between items, so the hard "too warm" pause is reached less often
 - Test report: every pause is logged with its length and reason ("Paused 2 min 40 s (too warm)")

@@ -142,6 +142,87 @@ final class CompressorTests: XCTestCase {
         }
     }
 
+    /// v0.11: ProRes is aimed from what HEVC needs, not from its own huge bitrate; normal videos unchanged.
+    func testProResReference() {
+        let prores = VideoVariants.referenceBitrate(source: 700_000_000, width: 3840, height: 2160, fps: 30, variant: [.proRes])
+        XCTAssert((45_000_000...55_000_000).contains(Int(prores)), "\(prores)")
+        let hevc = VideoVariants.referenceBitrate(source: 50_000_000, width: 3840, height: 2160, fps: 30, variant: [])
+        XCTAssertEqual(hevc, 50_000_000)
+        // an unknown high-bitrate intermediate (no ProRes tag) is treated the same
+        let mezz = VideoVariants.referenceBitrate(source: 400_000_000, width: 1920, height: 1080, fps: 30, variant: [])
+        XCTAssertLessThan(mezz, 15_000_000)
+    }
+
+    /// v0.11: an ordinary video is no special kind; the fixtures must not be taken for slo-mo / Cinematic / spatial.
+    func testOrdinaryVideoIsNoVariant() async throws {
+        let asset = AVURLAsset(url: try fixture("sdr_1080p"))
+        let track = try await XCTUnwrapAsync(try await VideoVariants.mainVideoTrack(asset))
+        let v = try await VideoVariants.inspect(asset, track: track)
+        XCTAssertFalse(v.contains(.slowMo)); XCTAssertFalse(v.contains(.cinematic)); XCTAssertFalse(v.contains(.spatial))
+    }
+
+    /// v0.11: a timed metadata track (like a Live Photo's "still image time") survives compression,
+    /// still linked to the picture. Without it Photos can't pair a Live Photo again.
+    func testTimedMetadataTrackIsKept() async throws {
+        let src = try await withStillImageTime("sdr_1080p")
+        let compressor = VideoCompressor()
+        let outcome = try await compressor.compress(asset: AVURLAsset(url: src), originalBytes: bytes(src),
+                                                    quality: .bestQuality, progress: { _ in })
+        guard case .compressed(let r) = outcome else { throw XCTSkip("fixture already efficient") }
+        defer { try? FileManager.default.removeItem(at: r.url) }
+        print("[TEST] timed metadata: \(compressor.attempts.joined(separator: ", "))")
+        XCTAssertEqual(r.droppedExtraTracks, 0)
+        let meta = try await AVURLAsset(url: r.url).loadTracks(withMediaType: .metadata)
+        XCTAssertEqual(meta.count, 1, "metadata track must be carried over")
+    }
+
+    /// Passthrough copy of a fixture plus one timed metadata track, the way the camera writes Live Photo videos.
+    func withStillImageTime(_ name: String) async throws -> URL {
+        let src = AVURLAsset(url: try fixture(name))
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-live-\(UUID().uuidString).mov")
+        let vt = try await XCTUnwrapAsync(try await src.loadTracks(withMediaType: .video).first)
+        let reader = try AVAssetReader(asset: src)
+        let vo = AVAssetReaderTrackOutput(track: vt, outputSettings: nil)
+        reader.add(vo)
+        let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
+        let vi = AVAssetWriterInput(mediaType: .video, outputSettings: nil,
+                                    sourceFormatHint: try await vt.load(.formatDescriptions).first)
+        vi.transform = try await vt.load(.preferredTransform)
+        writer.add(vi)
+        let spec: [String: Any] = [
+            kCMMetadataFormatDescriptionMetadataSpecificationKey_Identifier as String: "mdta/com.apple.quicktime.still-image-time",
+            kCMMetadataFormatDescriptionMetadataSpecificationKey_DataType as String: "com.apple.metadata.datatype.int8",
+        ]
+        var desc: CMFormatDescription?
+        CMMetadataFormatDescriptionCreateWithMetadataSpecifications(allocator: kCFAllocatorDefault,
+                                                                    metadataType: kCMMetadataFormatType_Boxed,
+                                                                    metadataSpecifications: [spec] as CFArray,
+                                                                    formatDescriptionOut: &desc)
+        let mi = AVAssetWriterInput(mediaType: .metadata, outputSettings: nil, sourceFormatHint: desc)
+        let adaptor = AVAssetWriterInputMetadataAdaptor(assetWriterInput: mi)
+        writer.add(mi)
+        mi.addTrackAssociation(withTrackOf: vi, type: AVAssetTrack.AssociationType.metadataReferent.rawValue)
+        XCTAssertTrue(reader.startReading())
+        XCTAssertTrue(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        let item = AVMutableMetadataItem()
+        item.key = "com.apple.quicktime.still-image-time" as NSString
+        item.keySpace = AVMetadataKeySpace(rawValue: "mdta")
+        item.value = 0 as NSNumber
+        item.dataType = "com.apple.metadata.datatype.int8"
+        adaptor.append(AVTimedMetadataGroup(items: [item], timeRange: CMTimeRange(
+            start: CMTime(value: 1, timescale: 2), duration: CMTime(value: 1, timescale: 100))))
+        mi.markAsFinished()
+        while let sample = vo.copyNextSampleBuffer() {
+            while !vi.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 2_000_000) }
+            vi.append(sample)
+        }
+        vi.markAsFinished()
+        await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed, writer.error?.localizedDescription ?? "")
+        return out
+    }
+
     /// Safety nets from the red-flare video (124 MB → 6 MB at 2 Mbit/s 4K, blocks, SSIM still 0.97).
     func testSafetyNets() {
         let k4_30 = VideoCompressor.minimumBitrate(width: 3840, height: 2160, fps: 30)
