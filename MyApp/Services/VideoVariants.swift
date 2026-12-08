@@ -1,5 +1,7 @@
 import AVFoundation
-import Cinematic
+#if canImport(Cinematic)
+import Cinematic   // device SDK only, not in the simulator
+#endif
 import CoreMedia
 import Photos
 
@@ -114,8 +116,17 @@ enum VideoVariants {
         if let mfd = try? await track.load(.minFrameDuration), mfd.isValid, mfd.seconds > 0, 1 / mfd.seconds >= 100 {
             v.insert(.slowMo)
         }
-        if await CNAssetInfo.checkIfCinematic(asset: asset) { v.insert(.cinematic) }
+        if await isCinematic(asset) { v.insert(.cinematic) }
         return v
+    }
+
+    /// Apple's own test for a Cinematic file (depth track + focus decisions). The simulator has no Cinematic framework.
+    static func isCinematic(_ asset: AVAsset) async -> Bool {
+        #if canImport(Cinematic)
+        return await CNAssetInfo.checkIfCinematic(asset: asset)
+        #else
+        return false
+        #endif
     }
 
     /// 'apcn' 'apch' 'apcs' 'apco' 'ap4h' 'ap4x'
@@ -150,7 +161,7 @@ enum VideoVariants {
             return String(format: "copy has %.0f fps instead of %.0f", 1 / b.seconds, 1 / a.seconds)
         }
         if variant.contains(.cinematic) {
-            if !(await CNAssetInfo.checkIfCinematic(asset: copy)) { return "copy lost the Cinematic depth" }
+            if !(await isCinematic(copy)) { return "copy lost the Cinematic depth" }
         }
         return nil
     }
