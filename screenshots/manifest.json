@@ -1,0 +1,140 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "F3B3F8A1-B0BC-48DA-A9A7-08F8991367B9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-after-delete_0_DC38A034-1F0B-45D7-8C95-C0412DE4B77D.png",
+        "timestamp" : 1796705346.549
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "10C0CF3B-2ED5-40C8-B71F-AFB5174662A3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "dialog-Delete_0_FF2A6CC9-2EDD-43CF-96A2-0137DAC45042.png",
+        "timestamp" : 1796705344.336
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "D6B69DC2-CC1B-4A94-9E09-75D4EE1DC964.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "4b-compare_0_C1A206CF-1C15-48AC-A398-8F6C54648789.png",
+        "timestamp" : 1796705335.289
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "448BC0DA-5E85-4E4E-A0C6-29A1BCEA2508.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "4-done_0_160810A3-2338-449D-9107-59861EF4C4C8.png",
+        "timestamp" : 1796705329.897
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "0C2310F8-2CDE-46F4-BBDE-781F05645A97.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "3-working_0_5ED0AC83-7864-4FAC-897A-377FEE184CE6.png",
+        "timestamp" : 1796705294.429
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "C6FA88D2-973A-4002-B02C-7CFAF6DEDCD7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "2c-after-compress-tap_0_9ED85925-0EFF-484F-A718-F1C6A1C97009.png",
+        "timestamp" : 1796705289.986
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "13B6790B-30F5-4D3A-B3E6-68C14A12E27F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "2b-selected_0_6508BF9B-1D7E-48C3-9597-BD54E7DB81FA.png",
+        "timestamp" : 1796705289
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "81A9D7F7-2EE6-4DD0-8F93-5CC629659A8F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "2-list_0_B82B03F1-6483-4283-862C-19F1DF9F7AFF.png",
+        "timestamp" : 1796705267.291
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "20F76656-EFA0-46DE-AAAB-A8F65DFA49DC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "1b-first-wow_0_2D7ACDB4-3D58-4549-96CE-7AC8EF9116AE.png",
+        "timestamp" : 1796705265.088
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "7115501F-8994-4D0F-927E-9229BE46B0C6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "dialog-Allow Full Access_0_63E99064-7E6A-4211-B96D-EE90FD965D59.png",
+        "timestamp" : 1796705252.29
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "30D70894-8F7A-41D2-B1AE-7E7620C7BE84.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "0-onboarding_0_EDF619E6-2092-4EFB-93BD-39C806C7FECA.png",
+        "timestamp" : 1796705245.376
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "5C881566-2675-480F-8071-D8DE6303A53E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "1-launch_0_B648B60B-FCDD-478E-87B7-4D20B90349A6.png",
+        "timestamp" : 1796705244.084
+      }
+    ],
+    "testIdentifier" : "FlowUITests/testFullFlow()",
+    "testIdentifierURL" : "test://com.apple.xcode/MyApp/MyAppUITests/FlowUITests/testFullFlow"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "90A305C8-2FA4-4B2B-ACD9-A75C69803F57.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tr-main_0_5128D682-8A58-472A-90DF-C316139AB78D.png",
+        "timestamp" : 1796705449.277
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FD02B600-5405-4EAA-A0CC-D4380BE71419",
+        "deviceName" : "iPhone 16 Pro Max",
+        "exportedFileName" : "7DAFCD6A-E5AA-409B-BE3E-41320721EA22.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "de-main_0_C0B1349C-E0B9-4AA4-96D3-8A441B5869FE.png",
+        "timestamp" : 1796705416.762
+      }
+    ],
+    "testIdentifier" : "FlowUITests/testTranslatedScreens()",
+    "testIdentifierURL" : "test://com.apple.xcode/MyApp/MyAppUITests/FlowUITests/testTranslatedScreens"
+  }
+]

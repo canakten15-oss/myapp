@@ -1,0 +1,29 @@
+[TEST] blurred screenshot score 0.858/0.214/0.969
+[TEST] CQ supported: q0.35 587427 bytes, q0.75 3096222 bytes
+[TEST] degraded ssim=0.8214874301877997
+[TEST] hdr_hlg Best quality rung=0 10738 kbit/s 7355477 -> 4252731 bytes (43% smaller) ssim=0.9975
+[TEST] JPEG 238609 → HEIC 100635 at q0.6 · 0.992/0.961/0.988
+[TEST] portrait Best quality rung=0 4090 kbit/s 2790797 -> 1728253 bytes (39% smaller) ssim=0.9968
+[TEST] screenshot PNG 2650585 → HEIC 387251 at q0.7 · 0.998/0.989/0.993
+[TEST] sdr_1080p Best quality rung=0 8339 kbit/s 7775326 -> 4489679 bytes (43% smaller) ssim=0.9975
+[TEST] sdr_1080p Max savings rung=0 5307 kbit/s 7775326 -> 2945763 bytes (63% smaller) ssim=0.9938
+[TEST] timed metadata: 1 extra track(s) kept, full @ 8 Mbit/s 0.998, frames 119 fr · 0 holes · max 33.3 ms → in 120 → 120 fr · 0 holes · max 33.3 ms
+Test Case '-[MyAppTests.BenchTests testBenchmark]' skipped (0.042 seconds).
+Test Case '-[MyAppTests.CompressorTests testBestIsBetterThanMax]' passed (80.272 seconds).
+Test Case '-[MyAppTests.CompressorTests testConstantQualityModeWorksOrFallsBack]' passed (53.665 seconds).
+Test Case '-[MyAppTests.CompressorTests testHDRStaysHDR]' passed (19.198 seconds).
+Test Case '-[MyAppTests.CompressorTests testOrdinaryVideoIsNoVariant]' passed (0.004 seconds).
+Test Case '-[MyAppTests.CompressorTests testPortraitOrientationKept]' passed (14.272 seconds).
+Test Case '-[MyAppTests.CompressorTests testProResReference]' passed (0.021 seconds).
+Test Case '-[MyAppTests.CompressorTests testQualityCheckScores]' passed (19.538 seconds).
+Test Case '-[MyAppTests.CompressorTests testSafetyNets]' passed (0.001 seconds).
+Test Case '-[MyAppTests.CompressorTests testSDRBothLevels]' passed (63.455 seconds).
+Test Case '-[MyAppTests.CompressorTests testSizeRuleNeverKeepsABigCopy]' passed (29.199 seconds).
+Test Case '-[MyAppTests.CompressorTests testTimedMetadataTrackIsKept]' passed (30.163 seconds).
+Test Case '-[MyAppTests.LibraryTests testEndToEndBatch]' skipped (0.019 seconds).
+Test Case '-[MyAppTests.PhotoTests testCheckCatchesBlur]' passed (2.282 seconds).
+Test Case '-[MyAppTests.PhotoTests testJPEGConverts]' passed (3.733 seconds).
+Test Case '-[MyAppTests.PhotoTests testScreenshotConvertsAndStaysSharp]' passed (2.396 seconds).
+Test Case '-[MyAppUITests.FlowUITests testFullFlow]' passed (110.184 seconds).
+Test Case '-[MyAppUITests.FlowUITests testThemes]' passed (35.462 seconds).
+Test Case '-[MyAppUITests.FlowUITests testTranslatedScreens]' passed (67.655 seconds).
