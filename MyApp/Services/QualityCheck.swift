@@ -24,14 +24,14 @@ enum QualityCheck {
                            originalOffset: CMTime = .zero) async -> Double? {
         guard var duration = try? await compressed.load(.duration).seconds, duration > 0.3 else { return nil }
         var frameStep = 1.0 / 30
-        if let track = try? await original.loadTracks(withMediaType: .video).first,
+        if let track = try? await VideoVariants.mainVideoTrack(original),
            let mfd = try? await track.load(.minFrameDuration), mfd.isValid, mfd.seconds > 0 {
             frameStep = mfd.seconds
         }
 
         // Where the copy's own timeline starts (a piece may keep the original's timestamps).
         var copyStart = 0.0
-        if let ct = try? await compressed.loadTracks(withMediaType: .video).first,
+        if let ct = try? await VideoVariants.mainVideoTrack(compressed),
            let range = try? await ct.load(.timeRange), range.start.isValid {
             copyStart = range.start.seconds
             if range.duration.isValid, range.duration.seconds > 0.3 { duration = range.duration.seconds }

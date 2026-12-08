@@ -1,5 +1,6 @@
 import Accelerate
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -59,6 +60,60 @@ enum PhotoCompressor {
             guard let copySource = CGImageSourceCreateWithData(data as CFData, nil),
                   let copyImage = CGImageSourceCreateImageAtIndex(copySource, 0, nil),
                   let score = compare(originalImage, copyImage) else { return .rejected("can't check", last) }
+            last = score
+            if score.mean >= rules.minMean && score.worst >= rules.minWorst && score.colour >= rules.minColour {
+                return .converted(data: data, quality: q, score: score)
+            }
+        }
+        return .rejected("would lose visible quality", last)
+    }
+
+    // MARK: ProRAW (v0.11)
+
+    /// Develops the RAW the way Photos does by default (Core Image's RAW pipeline), then saves HEIC.
+    /// The check compares the developed RAW with the HEIC at full size. Standard range only: the HDR
+    /// highlights of a ProRAW are not carried over (said on the screen before starting).
+    static func convertRAW(_ original: Data) -> Outcome {
+        guard let raw = CIRAWFilter(imageData: original, identifierHint: nil),
+              let developed = raw.outputImage else { return .rejected("can't develop RAW", nil) }
+        let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
+        let context = CIContext(options: [.cacheIntermediates: false])
+        guard let rendered = context.createCGImage(developed, from: developed.extent, format: .RGBA8, colorSpace: space)
+        else { return .rejected("can't render RAW", nil) }
+
+        // keep date, place, camera and lens data; the developed picture is already upright
+        var props: [CFString: Any] = [:]
+        if let source = CGImageSourceCreateWithData(original as CFData, nil),
+           let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+            props = p
+        }
+        for key in [kCGImagePropertyDNGDictionary, kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight,
+                    kCGImagePropertyDepth, kCGImagePropertyColorModel, kCGImagePropertyProfileName] {
+            props.removeValue(forKey: key)
+        }
+        props[kCGImagePropertyOrientation] = 1
+        if var tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            tiff[kCGImagePropertyTIFFOrientation] = 1
+            props[kCGImagePropertyTIFFDictionary] = tiff
+        }
+
+        let rules = Rules(qualities: [0.70, 0.80, 0.90], minMean: 0.975, minWorst: 0.85, minColour: 0.975, maxSizeRatio: 0.5)
+        var last: Score?
+        for q in rules.qualities {
+            let out = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(out, UTType.heic.identifier as CFString, 1, nil)
+            else { return .rejected("HEIC encoder failed", last) }
+            var p = props
+            p[kCGImageDestinationLossyCompressionQuality] = q
+            CGImageDestinationAddImage(dest, rendered, p as CFDictionary)
+            guard CGImageDestinationFinalize(dest) else { return .rejected("HEIC encoder failed", last) }
+            let data = out as Data
+            if Double(data.count) > Double(original.count) * rules.maxSizeRatio {
+                return .rejected("not clearly smaller", last)
+            }
+            guard let copySource = CGImageSourceCreateWithData(data as CFData, nil),
+                  let copyImage = CGImageSourceCreateImageAtIndex(copySource, 0, nil),
+                  let score = compare(rendered, copyImage) else { return .rejected("can't check", last) }
             last = score
             if score.mean >= rules.minMean && score.worst >= rules.minWorst && score.colour >= rules.minColour {
                 return .converted(data: data, quality: q, score: score)

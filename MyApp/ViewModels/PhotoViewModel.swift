@@ -15,6 +15,8 @@ final class PhotoViewModel: ObservableObject {
         let kind: PhotoKind
         let quality: Double
         var originalDeleted = false
+        /// Live Photo copy that Photos doesn't show as Live: its original is never deleted (v0.11).
+        var lostFeature: String? = nil
         var id: String { originalID }
     }
 
@@ -50,7 +52,7 @@ final class PhotoViewModel: ObservableObject {
         loadResumable()   // a batch that was interrupted (app closed / killed)
     }
 
-    var pendingDelete: [Record] { records.filter { !$0.originalDeleted } }
+    var pendingDelete: [Record] { records.filter { !$0.originalDeleted && $0.lostFeature == nil } }
     var pendingSavedBytes: Int64 { pendingDelete.reduce(0) { $0 + $1.inputBytes - $1.outputBytes } }
     var freedBytes: Int64 { records.filter(\.originalDeleted).reduce(0) { $0 + $1.inputBytes - $1.outputBytes } }
 
@@ -59,7 +61,7 @@ final class PhotoViewModel: ObservableObject {
         isLoadingCandidates = true
         let done = Set(records.map(\.originalID)).union(rejectedIDs)
         let result = await Task.detached(priority: .userInitiated) {
-            [PhotoKind.png, .jpeg].reduce(into: [PhotoKind: [PhotoLibraryService.PhotoCandidate]]()) {
+            [PhotoKind.png, .jpeg, .raw, .live].reduce(into: [PhotoKind: [PhotoLibraryService.PhotoCandidate]]()) {
                 $0[$1] = PhotoLibraryService.photoCandidates(kind: $1, excluding: done)
             }
         }.value
@@ -84,8 +86,7 @@ final class PhotoViewModel: ObservableObject {
         let assets = PHAsset.fetchAssets(withLocalIdentifiers: r.ids, options: nil)
         var list: [PhotoLibraryService.PhotoCandidate] = []
         assets.enumerateObjects { a, _, _ in
-            let bytes = ((PHAssetResource.assetResources(for: a).first?.value(forKey: "fileSize") as? NSNumber)?.int64Value) ?? 0
-            list.append(.init(asset: a, bytes: bytes, kind: r.kind))
+            list.append(.init(asset: a, bytes: PhotoLibraryService.candidateBytes(a, kind: r.kind), kind: r.kind))
         }
         run(list.sorted { $0.bytes > $1.bytes }, kind: r.kind)
     }
@@ -132,7 +133,8 @@ final class PhotoViewModel: ObservableObject {
             }
             // fill up to what the phone's temperature allows (3 when cool, 1 when warm)
             func fill() {
-                let allowed = SafetyMonitor.photoParallel
+                // RAW: one at a time (a 48 MP RAW is developed in memory); Live: at most 2 (video encoder)
+                let allowed = kind == .raw ? 1 : kind == .live ? min(2, SafetyMonitor.photoParallel) : SafetyMonitor.photoParallel
                 maxParallel = max(maxParallel, allowed)
                 while running < allowed, addNext() {}
             }
@@ -201,8 +203,20 @@ final class PhotoViewModel: ObservableObject {
 
     private nonisolated static func convertOne(_ item: PhotoLibraryService.PhotoCandidate, kind: PhotoKind) async -> Outcome {
         do {
+            if kind == .live {
+                switch try await LivePhotoShrinker.shrink(item.asset) {
+                case .shrunk(let copyID, let input, let output, let score, let lostLive):
+                    var record = Record(originalID: item.id, copyID: copyID, inputBytes: input,
+                                        outputBytes: output, kind: kind, quality: score)
+                    if lostLive { record.lostFeature = String(localized: "Photos doesn't show the copy as Live") }
+                    return .converted(record, 0, score)
+                case .rejected:
+                    return .rejected
+                }
+            }
             let data = try await PhotoLibraryService.loadPhotoData(item.asset)
-            switch PhotoCompressor.convert(data, kind: kind) {
+            let result = kind == .raw ? PhotoCompressor.convertRAW(data) : PhotoCompressor.convert(data, kind: kind)
+            switch result {
             case .converted(let heic, let q, let score):
                 let copyID = try await PhotoLibraryService.savePhoto(heic, basedOn: item.asset)
                 let record = Record(originalID: item.id, copyID: copyID, inputBytes: Int64(data.count),
@@ -239,7 +253,7 @@ final class PhotoViewModel: ObservableObject {
 
     func deleteOriginals(_ ids: [String]? = nil) async {
         let wanted = Set(ids ?? pendingDelete.map(\.originalID))
-        let targets = records.filter { wanted.contains($0.originalID) && !$0.originalDeleted }
+        let targets = records.filter { wanted.contains($0.originalID) && !$0.originalDeleted && $0.lostFeature == nil }
         guard !targets.isEmpty else { return }
         // only originals whose copy really exists
         let copies = PhotoLibraryService.existingIDs(targets.map(\.copyID))

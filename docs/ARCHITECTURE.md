@@ -44,6 +44,10 @@ MyApp/
 - **Deleting is always separate and confirmed.** Originals are collected in `pendingDeleteIDs` (persisted) and deleted in one batch through `PHAssetChangeRequest.deleteAssets`, which shows the iOS confirmation dialog.
 - **No re-processing.** Output asset IDs and skipped IDs are stored, so they never show up as candidates again.
 
+- **Special kinds (v0.11).** `VideoVariants` reads slo-mo / Cinematic / spatial from PhotoKit (cheap, for the list) and from the file (codec, transfer function, frame rate, `CNAssetInfo`) before encoding. Every kind has a check on the finished file (`checkCopy`) and one after saving (`lostInLibrary`); a copy that fails the second is kept, but its original is never offered for deletion. ProRes is aimed from a reference bitrate (0.2 bpp), Log and ProRes RAW are skipped.
+- **Extra tracks (v0.11).** Every track that isn't the picture or a handled audio track (timed metadata, Cinematic depth) is copied untouched with its track associations.
+- **Live Photos (v0.11, Photos lab).** `LivePhotoShrinker` writes both resources to temp files, compresses the video part with `VideoCompressor` (Best quality), and saves the untouched still + new video as `.photo` + `.pairedVideo`.
+
 ## Known limits (v0.1)
 - The app must stay open while working (screen sleep is disabled during a batch). Background work comes with `BGContinuedProcessingTask` in iOS 26.
 - Faces/people, captions and Memories are not copied. PhotoKit has no API for writing them.

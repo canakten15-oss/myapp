@@ -18,7 +18,7 @@ enum FrameCheck {
     }
 
     static func stats(_ asset: AVAsset) async -> Stats? {
-        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+        guard let track = try? await VideoVariants.mainVideoTrack(asset),
               let duration = try? await asset.load(.duration),
               let reader = try? AVAssetReader(asset: asset) else { return nil }
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)   // no decoding

@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// conversion to HEIC could free. Nothing is changed, copied or deleted.
 enum PhotoKind: String, CaseIterable, Codable, Identifiable {
     case heic, jpeg, png, raw, other
+    /// The short video inside a Live Photo (v0.11). Never returned by from(uti:).
+    case live
     var id: String { rawValue }
 
     var label: String {
@@ -14,6 +16,42 @@ enum PhotoKind: String, CaseIterable, Codable, Identifiable {
         case .png: return String(localized: "PNG / screenshots")
         case .raw: return "RAW / ProRAW"
         case .other: return String(localized: "Other")
+        case .live: return String(localized: "Live Photos")
+        }
+    }
+
+    // MARK: photo screens (v0.11)
+
+    var shrinkTitle: String {
+        switch self {
+        case .png: return String(localized: "Shrink screenshots")
+        case .raw: return String(localized: "Shrink ProRAW photos")
+        case .live: return String(localized: "Shrink Live Photos")
+        default: return String(localized: "Shrink JPEG photos")
+        }
+    }
+    var sheetTitle: String {
+        switch self {
+        case .png: return String(localized: "Screenshots → HEIC")
+        case .raw: return String(localized: "ProRAW → HEIC")
+        case .live: return String(localized: "Live Photos")
+        default: return String(localized: "JPEG photos → HEIC")
+        }
+    }
+    var sheetText: String {
+        switch self {
+        case .png: return String(localized: "Each screenshot is converted and checked at full size. Text has to stay sharp, or the original is kept.")
+        case .raw: return String(localized: "Each RAW is developed like Photos shows it and saved as HEIC, checked at full size. You can't edit exposure or white balance as RAW afterwards, and the copy is standard range (no HDR highlights). Keep the originals you still want to edit.")
+        case .live: return String(localized: "Only the short video part is shrunk; the still photo stays exactly as it is. The copy must still play as a Live Photo, or the original is kept.")
+        default: return String(localized: "Each photo is converted and checked at full size. If the copy loses visible detail or colour, the original is kept.")
+        }
+    }
+    var icon: String {
+        switch self {
+        case .png: return "iphone"
+        case .raw: return "camera.aperture"
+        case .live: return "livephoto"
+        default: return "photo"
         }
     }
 
@@ -26,6 +64,7 @@ enum PhotoKind: String, CaseIterable, Codable, Identifiable {
         case .png: return 0.70
         case .raw: return 0.90
         case .other: return 0
+        case .live: return 0.45   // of the video part
         }
     }
 

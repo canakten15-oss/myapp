@@ -249,6 +249,8 @@ struct ShrunkDetail: View {
                 row("Slashed", record.date.formatted(date: .abbreviated, time: .shortened))
                 row("Original", record.originalDeleted ? String(localized: "deleted") : String(localized: "still in library"))
                 if (record.droppedAudio ?? 0) > 0 { row("Sound", String(localized: "Stereo · spatial audio removed")) }
+                if let kind = record.kind { row("Kind", kind) }
+                if let lost = record.lostFeature { row("Kept original", lost) }
             }
             Spacer()
             HStack(spacing: 10) {

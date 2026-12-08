@@ -30,7 +30,7 @@ struct PhotoOverviewCard: View {
                         }
                     }
                     if s.liveCount > 0 {
-                        Text("Live Photos: \(s.liveCount) short videos · \(Format.bytes(s.liveVideoBytes)) (not touched)")
+                        Text("Live Photos: \(s.liveCount) short videos · \(Format.bytes(s.liveVideoBytes))")
                             .font(.caption2).foregroundStyle(Palette.secondary)
                     }
                     if s.skippedCount > 0 {
@@ -167,6 +167,10 @@ struct ShrunkTile: View {
                 Text(record.originalDeleted ? "\(record.level) · original deleted"
                                             : "\(record.level) · original still in library")
                     .font(.caption2).foregroundStyle(.white.opacity(0.8))
+                if record.lostFeature != nil {
+                    Text("Original kept: copy not recognised as \(record.kind ?? "")")
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.orange)
+                }
                 if (record.droppedAudio ?? 0) > 0 {
                     Text("Stereo sound · spatial audio removed")
                         .font(.caption2).foregroundStyle(.white.opacity(0.8))

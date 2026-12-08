@@ -69,13 +69,16 @@ enum PhotoLibraryService {
         var items: [VideoItem] = []
         result.enumerateObjects { asset, _, _ in
             if processed.contains(asset.localIdentifier) || copiesAlbum.contains(asset.localIdentifier) { return }
-            if asset.mediaSubtypes.contains(.videoHighFrameRate) { return }   // slo-mo
+            // slo-mo, Cinematic and spatial are offered (v0.11) unless switched off in Settings;
+            // time-lapse stays out (already tiny per second, nothing to gain)
+            let variant = VideoVariants.fromAsset(asset)
+            if !VideoVariants.isAllowed(variant) { return }
             if asset.mediaSubtypes.contains(.videoTimelapse) { return }
             if asset.sourceType.contains(.typeCloudShared) { return }
             let size = fileSize(of: asset)
             guard size >= minBytes else { return }
             if isEdited(asset) { return }
-            items.append(VideoItem(asset: asset, fileSize: size, isLocal: isLocallyAvailable(asset)))
+            items.append(VideoItem(asset: asset, fileSize: size, isLocal: isLocallyAvailable(asset), variant: variant))
         }
         return items.sorted { $0.fileSize > $1.fileSize }
     }
@@ -152,6 +155,7 @@ enum PhotoLibraryService {
 
     /// PNG or JPEG photos that may be converted: not edited, not Portrait, not Live, no RAW pair. Biggest first.
     static func photoCandidates(kind: PhotoKind, excluding done: Set<String>) -> [PhotoCandidate] {
+        if kind == .live { return liveCandidates(excluding: done) }
         let options = PHFetchOptions()
         options.includeAssetSourceTypes = [.typeUserLibrary]
         let assets = PHAsset.fetchAssets(with: .image, options: options)
@@ -167,6 +171,68 @@ enum PhotoLibraryService {
             out.append(PhotoCandidate(asset: asset, bytes: bytes, kind: kind))
         }
         return out.sorted { $0.bytes > $1.bytes }
+    }
+
+    /// Live Photos with exactly a photo and its video (no edits, effects or Portrait). bytes = the video part,
+    /// which is the only thing that gets shrunk. Biggest first.
+    static func liveCandidates(excluding done: Set<String>) -> [PhotoCandidate] {
+        let options = PHFetchOptions()
+        options.includeAssetSourceTypes = [.typeUserLibrary]
+        options.predicate = NSPredicate(format: "(mediaSubtypes & %d) != 0", PHAssetMediaSubtype.photoLive.rawValue)
+        let assets = PHAsset.fetchAssets(with: .image, options: options)
+        var out: [PhotoCandidate] = []
+        assets.enumerateObjects { asset, _, _ in
+            guard !done.contains(asset.localIdentifier), !asset.mediaSubtypes.contains(.photoDepthEffect) else { return }
+            let resources = PHAssetResource.assetResources(for: asset)
+            guard resources.count == 2,
+                  resources.contains(where: { $0.type == .photo }),
+                  let video = resources.first(where: { $0.type == .pairedVideo }) else { return }
+            let bytes = ((video.value(forKey: "fileSize") as? NSNumber)?.int64Value) ?? 0
+            out.append(PhotoCandidate(asset: asset, bytes: bytes, kind: .live))
+        }
+        return out.sorted { $0.bytes > $1.bytes }
+    }
+
+    /// Size of what a photo batch works on: the video part for Live Photos, else the picture.
+    static func candidateBytes(_ asset: PHAsset, kind: PhotoKind) -> Int64 {
+        let resources = PHAssetResource.assetResources(for: asset)
+        let r = kind == .live ? resources.first { $0.type == .pairedVideo } : resources.first { $0.type == .photo }
+        return ((r ?? resources.first)?.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
+    }
+
+    /// Saves a Live Photo copy: the untouched still plus the shrunk video, same date, place, favourite, albums.
+    /// Photos pairs them by the content identifier both files carry (copied unchanged).
+    static func saveLivePhoto(photoURL: URL, videoURL: URL, basedOn original: PHAsset) async throws -> String {
+        let copiesAlbum = try await compressedAlbum()
+        var albums: [PHAssetCollection] = [copiesAlbum]
+        PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
+            .enumerateObjects { collection, _, _ in
+                if collection.canPerform(.addContent) { albums.append(collection) }
+            }
+        let name = (PHAssetResource.assetResources(for: original).first { $0.type == .photo }?.originalFilename as NSString?)?
+            .deletingPathExtension ?? "IMG"
+        let targetAlbums = albums
+        let newIdentifier = Box("")
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            let photoOptions = PHAssetResourceCreationOptions()
+            photoOptions.originalFilename = photoURL.lastPathComponent
+            request.addResource(with: .photo, fileURL: photoURL, options: photoOptions)
+            let videoOptions = PHAssetResourceCreationOptions()
+            videoOptions.originalFilename = name + ".MOV"
+            videoOptions.shouldMoveFile = true
+            request.addResource(with: .pairedVideo, fileURL: videoURL, options: videoOptions)
+            request.creationDate = original.creationDate
+            request.location = original.location
+            request.isFavorite = original.isFavorite
+            if let placeholder = request.placeholderForCreatedAsset {
+                newIdentifier.value = placeholder.localIdentifier
+                for album in targetAlbums {
+                    PHAssetCollectionChangeRequest(for: album)?.addAssets([placeholder] as NSArray)
+                }
+            }
+        }
+        return newIdentifier.value
     }
 
     /// The original file's bytes (downloads from iCloud if needed).

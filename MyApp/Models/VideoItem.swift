@@ -46,6 +46,8 @@ struct VideoItem: Identifiable, Equatable {
     /// false = the original only lives in iCloud ("Optimize iPhone Storage"):
     /// shrinking it frees iCloud storage, not space on this iPhone.
     var isLocal: Bool = true
+    /// Slo-mo / Cinematic / spatial as Photos knows it (ProRes is only found when the file is read).
+    var variant: VideoVariant = []
     var isSelected: Bool = false   // user picks; nothing is pre-selected
     var status: ItemStatus = .pending
 
@@ -68,6 +70,11 @@ struct ShrunkRecord: Codable, Identifiable, Equatable {
     var droppedAudio: Int? = nil
     /// Quality score of the copy (SSIM), for the detail card.
     var score: Double? = nil
+    /// Slo-mo / Cinematic / Spatial / ProRes / HDR (v0.11), for the detail card.
+    var kind: String? = nil
+    /// Set when Photos doesn't recognise the copy as the same kind (e.g. no longer slo-mo).
+    /// Such originals are never deleted by "Delete originals".
+    var lostFeature: String? = nil
 
     var savedBytes: Int64 { inputBytes - outputBytes }
     var savedPercent: Int { inputBytes > 0 ? 100 - Int(outputBytes * 100 / inputBytes) : 0 }

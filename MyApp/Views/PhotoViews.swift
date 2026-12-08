@@ -29,13 +29,13 @@ struct PhotoActions: View {
             if photos.isLoadingCandidates && photos.candidates.isEmpty {
                 HStack(spacing: 8) { ProgressView(); Text("Finding photos to shrink…").font(.caption) }
             }
-            ForEach([PhotoKind.png, .jpeg]) { kind in
+            ForEach([PhotoKind.png, .jpeg, .raw, .live]) { kind in
                 let list = photos.candidates[kind] ?? []
                 if !list.isEmpty {
                     Button { sheetKind = kind } label: {
                         HStack {
-                            Image(systemName: kind == .png ? "iphone" : "photo")
-                            Text(kind == .png ? "Shrink screenshots" : "Shrink JPEG photos")
+                            Image(systemName: kind.icon)
+                            Text(kind.shrinkTitle)
                                 .font(.subheadline.weight(.bold))
                             Spacer()
                             Text("\(list.count) · \(Format.bytes(list.reduce(0) { $0 + $1.bytes }))")
@@ -119,10 +119,8 @@ struct PhotoBatchSheet: View {
 
     private var choose: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(kind == .png ? "Screenshots → HEIC" : "JPEG photos → HEIC").font(.slashDisplay(30))
-            Text(kind == .png
-                 ? "Each screenshot is converted and checked at full size. Text has to stay sharp, or the original is kept."
-                 : "Each photo is converted and checked at full size. If the copy loses visible detail or colour, the original is kept.")
+            Text(kind.sheetTitle).font(.slashDisplay(30))
+            Text(kind.sheetText)
                 .font(.subheadline).foregroundStyle(Palette.secondary)
             Picker("How many", selection: $limit) {
                 Text("50").tag(Int?.some(50))
