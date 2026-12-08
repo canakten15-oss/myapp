@@ -749,7 +749,7 @@ final class VideoCompressor {
                         CMTaggedBuffer(tags: [.stereoView(.rightEye), .videoLayerID(1)], pixelBuffer: right),
                     ]
                     onSample(time)
-                    if (try? adaptor.appendTaggedBuffers(group, withPresentationTime: time)) != true { finish(); return }
+                    if !adaptor.appendTaggedBuffers(group, withPresentationTime: time) { finish(); return }
                 }
             }
         }

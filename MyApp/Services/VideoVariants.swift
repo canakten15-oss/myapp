@@ -76,7 +76,7 @@ enum VideoVariants {
         var best: (AVAssetTrack, Double)?
         for t in tracks {
             let (enabled, size) = try await t.load(.isEnabled, .naturalSize)
-            let area = abs(size.width * size.height) * (enabled ? 1 : 0.001)
+            let area = Double(abs(size.width * size.height)) * (enabled ? 1 : 0.001)
             if best == nil || area > best!.1 { best = (t, area) }
         }
         return best?.0
