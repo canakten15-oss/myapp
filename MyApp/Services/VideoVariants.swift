@@ -123,7 +123,7 @@ enum VideoVariants {
     /// Apple's own test for a Cinematic file (depth track + focus decisions). The simulator has no Cinematic framework.
     static func isCinematic(_ asset: AVAsset) async -> Bool {
         #if canImport(Cinematic)
-        return await CNAssetInfo.checkIfCinematic(asset: asset)
+        return await CNAssetInfo.isCinematic(asset: asset)
         #else
         return false
         #endif
