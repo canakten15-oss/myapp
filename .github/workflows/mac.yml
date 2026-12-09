@@ -1,0 +1,67 @@
+name: Mac archive pilot
+
+on:
+  push:
+    branches: [mac-archive, main]
+    paths: [MacArchive/**, MyApp/Services/**, MyApp/Models/**, project.yml, .github/workflows/mac.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project MyApp.xcodeproj -scheme SlashArchive -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build build | tail -40
+          ls build/Build/Products/Release/
+
+      - name: Test run on sample videos (command line)
+        run: |
+          APP=build/Build/Products/Release/SlashArchive.app/Contents/MacOS/SlashArchive
+          mkdir -p src/2019/Spieltag01 src/2020 out
+          cp MyAppTests/Fixtures/sdr_1080p.mov src/2019/Spieltag01/
+          cp MyAppTests/Fixtures/hdr_hlg.mov src/2019/
+          cp MyAppTests/Fixtures/detail.mov "src/2020/Training mit Leerzeichen.mov"
+          cp MyAppTests/Fixtures/portrait.mov src/2020/
+          echo "not a video" > src/2020/notes.txt
+          shasum src/*/*.mov src/*/*/*.mov > before.sha
+          "$APP" --source src --target out | tee run1.txt
+          echo "---- second run (must skip everything) ----"
+          "$APP" --source src --target out | tee run2.txt
+          shasum -c before.sha   # originals untouched
+          find out -type f | sort
+          cat out/.slash/report-*.csv
+          # every original is either shrunk or marked kept
+          n_src=$(find src -name '*.mov' | wc -l)
+          n_out=$(find out -name '*.mov' -not -path '*/.slash/*' | wc -l)
+          n_kept=$(ls out/.slash/kept | wc -l)
+          echo "sources $n_src, copies $n_out, kept $n_kept"
+          test $((n_out + n_kept)) -eq $n_src
+          test -z "$(ls out/.slash/locks)"
+          ! grep -q "→" run2.txt
+
+      - name: Package
+        run: |
+          V=$(grep -A20 'SlashArchive:' project.yml | grep MARKETING_VERSION | head -1 | sed 's/.*"\(.*\)"/\1/')
+          mkdir -p dist
+          ditto -c -k --keepParent build/Build/Products/Release/SlashArchive.app "dist/SlashArchive_v${V}.zip"
+          cp run1.txt dist/test-run.txt
+          cat out/.slash/report-*.csv >> dist/test-run.txt
+
+      - name: Publish to ci-output-mac
+        if: always()
+        run: |
+          cd dist 2>/dev/null || exit 0
+          git init -q -b ci-output-mac
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Mac pilot for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-output-mac
