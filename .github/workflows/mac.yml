@@ -54,7 +54,7 @@ jobs:
           echo "sources $n_src, copies $n_out, kept $n_kept"
           test $((n_out + n_kept)) -eq $n_src
           test -z "$(ls out/.slash/locks)"
-          ! grep -q "→" run2.txt
+          ! grep -q "score" run2.txt
 
       - name: Package
         run: |

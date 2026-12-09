@@ -151,7 +151,7 @@ final class ArchiveEngine: ObservableObject {
                 inBytes += r.inputBytes
                 outBytes += r.outputBytes
                 let pct = Int((1 - Double(r.outputBytes) / Double(max(r.inputBytes, 1))) * 100)
-                let note = "−\(pct)% · \(compressor.sourceInfo)" + (r.isHDR ? " · HDR" : "")
+                let note = "−\(pct)% · \(compressor.sourceInfo)"
                 add(Entry(relPath: item.rel, inputBytes: r.inputBytes, outputBytes: r.outputBytes,
                           score: r.similarity, note: note, seconds: Int(Date().timeIntervalSince(began))))
             }
