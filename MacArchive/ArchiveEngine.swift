@@ -188,14 +188,18 @@ final class ArchiveEngine: ObservableObject {
     private func add(_ e: Entry) {
         log.insert(e, at: 0)
         if log.count > 200 { log.removeLast() }
-        let line = [ISO8601DateFormatter().string(from: Date()), host, e.relPath, "\(e.inputBytes)",
-                    e.outputBytes.map(String.init) ?? "", e.score.map { String(format: "%.4f", $0) } ?? "",
-                    "\(e.seconds)", e.note]
-            .map { "\"" + $0.replacingOccurrences(of: "\"", with: "'") + "\"" }
-            .joined(separator: ",")
-        appendReport(line)
-        say("\(e.relPath): " + (e.outputBytes.map { "\(Format.bytes(e.inputBytes)) → \(Format.bytes($0)) · " } ?? "")
-            + e.note + (e.score.map { String(format: " · score %.3f", $0) } ?? "") + " · \(e.seconds) s")
+        let copy: String = e.outputBytes.map { String($0) } ?? ""
+        let score: String = e.score.map { String(format: "%.4f", $0) } ?? ""
+        let fields: [String] = [ISO8601DateFormatter().string(from: Date()), host, e.relPath,
+                                String(e.inputBytes), copy, score, String(e.seconds), e.note]
+        let quoted: [String] = fields.map { (f: String) -> String in "\"" + f.replacingOccurrences(of: "\"", with: "'") + "\"" }
+        appendReport(quoted.joined(separator: ","))
+        var text = e.relPath + ": "
+        if let out = e.outputBytes { text += Format.bytes(e.inputBytes) + " → " + Format.bytes(out) + " · " }
+        text += e.note
+        if let sc = e.score { text += String(format: " · score %.3f", sc) }
+        text += " · \(e.seconds) s"
+        say(text)
     }
 
     /// One CSV per Mac (several Macs appending to one file over SMB can lose lines).
