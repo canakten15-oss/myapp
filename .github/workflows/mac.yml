@@ -16,12 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Select Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
       - name: Build
         run: |
+          set -o pipefail
           brew install xcodegen
           xcodegen generate
           xcodebuild -project MyApp.xcodeproj -scheme SlashArchive -configuration Release \
-            -destination 'platform=macOS' -derivedDataPath build build | tail -40
+            -destination 'platform=macOS' -derivedDataPath build build > build.log 2>&1 || { grep -E ' error: ' build.log | sort -u; tail -30 build.log; exit 1; }
           ls build/Build/Products/Release/
 
       - name: Test run on sample videos (command line)
