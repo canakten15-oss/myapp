@@ -1,0 +1,11 @@
+Found 4 videos · 33.2 MB in /Users/runner/work/myapp/myapp/src
+2019/Spieltag01/sdr_1080p.mov: 7.8 MB → 4.2 MB · −46% · 30 fps · 15 Mbit/s · score 0.986 · 8 s
+2019/hdr_hlg.mov: 7.4 MB → 3.9 MB · −46% · 30 fps · 20 Mbit/s · HDR · score 0.987 · 7 s
+2020/Training mit Leerzeichen.mov: kept: Can't shrink without visible loss (86% similar) · 8 s
+2020/portrait.mov: 2.8 MB → 1.5 MB · −46% · 30 fps · 7 Mbit/s · score 0.992 · 4 s
+Done: 3 shrunk · 17.9 MB → 9.6 MB (−46%)
+time,mac,file,original_bytes,copy_bytes,score,seconds,result
+"2026-12-09T14:27:45Z","iad20-fj919-d95637cb-02b5-4c39-a842-1354c0f38205-46bb10ea3ce8","2019/Spieltag01/sdr_1080p.mov","7777282","4163704","0.9857","8","−46% · 30 fps · 15 Mbit/s"
+"2026-12-09T14:27:52Z","iad20-fj919-d95637cb-02b5-4c39-a842-1354c0f38205-46bb10ea3ce8","2019/hdr_hlg.mov","7355477","3917373","0.9873","7","−46% · 30 fps · 20 Mbit/s · HDR"
+"2026-12-09T14:28:01Z","iad20-fj919-d95637cb-02b5-4c39-a842-1354c0f38205-46bb10ea3ce8","2020/Training mit Leerzeichen.mov","15257530","","","8","kept: Can't shrink without visible loss (86% similar)"
+"2026-12-09T14:28:06Z","iad20-fj919-d95637cb-02b5-4c39-a842-1354c0f38205-46bb10ea3ce8","2020/portrait.mov","2790797","1489415","0.9918","4","−46% · 30 fps · 7 Mbit/s"
